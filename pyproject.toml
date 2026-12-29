@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eprj3-spiceloop"
+version = "0.1.0"
+description = "Automated SPICE physics simulation, root-cause diagnosis, and closed-loop schematic self-healing Agent for JLCEDA Pro (.eprj3 / .esch2)."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "pydantic>=2.0",
+    "httpx>=0.25",
+    "pyyaml>=6.0",
+    "py7zr>=0.21",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+]
+
+[project.scripts]
+spiceloop = "spiceloop.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["spiceloop*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
