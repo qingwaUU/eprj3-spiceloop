@@ -127,6 +127,7 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
         case_ids=case_ids,
         max_iters=args.max_iters,
         allow_fallback=args.allow_fallback,
+        merge=args.merge,
     )
     print(f"Benchmark finished: {len(recs)} runs saved to {args.out_dir}")
     return 0
@@ -186,6 +187,7 @@ def main(argv: list[str] | None = None) -> int:
     p_bm.add_argument("--model-map", help="Optional comma-separated overrides, e.g. openai=gpt-5.5,deepseek=deepseek-chat")
     p_bm.add_argument("--out-dir", default="outputs/benchmark", help="Output directory")
     p_bm.add_argument("--allow-fallback", action="store_true", help="Allow linear NumPy MNA fallback if ngspice is missing")
+    p_bm.add_argument("--merge", action="store_true", help="Merge results into existing benchmark_results.json for other providers")
     p_bm.add_argument("--max-iters", type=int, default=5)
     p_bm.set_defaults(func=_cmd_benchmark)
 

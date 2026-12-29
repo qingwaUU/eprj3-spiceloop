@@ -111,6 +111,10 @@ def _build_prompt(
     return (
         "You are SpiceLoop, a senior analog/hardware engineer optimizing a JLCEDA Pro .eprj3 schematic.\n"
         "Analyze the REAL ngspice simulation results and sensitivity table below.\n"
+        "Engineering rules:\n"
+        "1. Respect package derated power limits (70% of rated_power_w).\n"
+        "2. Center voltage divider / gain / cutoff frequency tightly on target so Monte Carlo yield >= 95%.\n"
+        "3. Format component values compactly without spaces, e.g. \"24k\", \"9.1k\", \"1.6k\", \"270\".\n"
         "Respond ONLY with valid JSON matching this schema:\n"
         '{"root_cause": "<concise Chinese diagnosis>", "patches": [{"designator": "R1", "new_value": "10k", "reason": "<reason>"}]}\n'
         "Use standard E24 resistor values / E12 capacitor values strictly within the tunable bounds.\n"
@@ -119,7 +123,7 @@ def _build_prompt(
 
 
 def _extract_json_block(text: str) -> dict[str, Any]:
-    s = text.strip()
+    s = re.sub(r"<think>.*?</think>", "", text or "", flags=re.DOTALL | re.IGNORECASE).strip()
     m = re.search(r"```(?:json)?\s*(\{.*\})\s*```", s, re.DOTALL)
     if m:
         s = m.group(1)
@@ -482,7 +486,7 @@ def _call_llm_vendor(
     model: str,
     api_key: str,
     prompt: str,
-    timeout: float = 60.0,
+    timeout: float = 120.0,
 ) -> tuple[str, dict[str, int]]:
     headers = {"Content-Type": "application/json"}
     try:

@@ -25,6 +25,7 @@ def run_benchmark(
     case_ids: Optional[list[str]] = None,
     max_iters: int = 5,
     allow_fallback: bool = False,
+    merge: bool = False,
 ) -> list[BenchmarkRecord]:
     cases_root = Path(cases_dir).resolve()
     out_root = Path(out_dir).resolve()
@@ -38,7 +39,19 @@ def run_benchmark(
         for d in cases_root.iterdir()
         if d.is_dir() and (d / "spec.yaml").exists() and (allowed is None or d.name in allowed)
     )
+    current_prov_keys = {p.strip().lower() for p in providers}
     records: list[BenchmarkRecord] = []
+    if merge:
+        existing_json = out_root / "benchmark_results.json"
+        if existing_json.exists():
+            try:
+                old_raw = json.loads(existing_json.read_text(encoding="utf-8"))
+                for item in old_raw:
+                    old_rec = BenchmarkRecord.model_validate(item)
+                    if old_rec.provider.lower() not in current_prov_keys:
+                        records.append(old_rec)
+            except Exception:
+                pass
 
     for prov in providers:
         prov_key = prov.strip().lower()
