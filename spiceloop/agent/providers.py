@@ -200,6 +200,97 @@ def _propose_physics_guided(
                         f"根据 fc ∝ 1/(R·C)，将 {target_des} 从 {comp.value} 调整至目标截止频率附近的标准值。",
                     )
 
+    # Heuristic 1b: Oscillator frequency mismatch (e.g. NE555 astable freq_hz(V_OUT))
+    if not patches:
+        for m in failing_metrics:
+            ml = m.metric.lower()
+            if ml.startswith("freq_hz(") and m.measured and m.target:
+                ratio = m.measured / m.target  # f ~ 1 / ((R1 + 2*R2)*C) or 1/(R*C)
+                is_555 = any(
+                    c.comp_type == "U" and "555" in (c.spice_model + " " + c.value + " " + c.properties.get("DeviceName", "")).upper()
+                    for c in graph.components
+                )
+                target_des = next(
+                    (s.designator for s in sensitivities if s.metric.lower() == ml and s.designator.upper() in tunable_map),
+                    next((t.designator for t in spec.tunables), None),
+                )
+                if target_des:
+                    comp = graph.get_component(target_des)
+                    cur_v = parse_eng_value(comp.value) if comp else None
+                    if cur_v:
+                        if is_555:
+                            # f = 1.44 / ((R1 + 2*R2)*C); find fixed R1 if present
+                            other_r = next(
+                                (parse_eng_value(c.value) for c in graph.components if c.comp_type == "R" and c.designator.upper() != target_des.upper()),
+                                None,
+                            )
+                            if other_r:
+                                new_v = ((other_r + 2.0 * cur_v) * ratio - other_r) / 2.0
+                            else:
+                                new_v = cur_v * ratio
+                        else:
+                            new_v = cur_v * ratio
+                        reasons.append(
+                            f"振荡频率偏差：实测 {m.measured:.2f}Hz vs 目标 {m.target:.2f}Hz，按反比关系调整定时电阻 {target_des}。"
+                        )
+                        _add_patch(
+                            target_des,
+                            new_v,
+                            f"依据 NE555/RC 定时关系，将 {target_des} 调优至目标频率 {m.target:.1f}Hz 附近的标准 E24 阻值。",
+                        )
+                        break
+
+    # Heuristic 1c: Op-Amp non-inverting gain / rail clipping (e.g. LM358)
+    has_opamp = any(
+        c.comp_type == "U" and "358" in (c.spice_model + " " + c.value + " " + c.properties.get("DeviceName", "")).upper()
+        for c in graph.components
+    )
+    if not patches and has_opamp:
+        v_fail_oa = next(
+            (m for m in failing_metrics if m.metric.lower().startswith("v(") and m.measured is not None and m.target is not None),
+            None,
+        )
+        r_tunables = [t for t in spec.tunables if graph.get_component(t.designator) and graph.get_component(t.designator).comp_type == "R"]
+        if v_fail_oa and v_fail_oa.target and len(r_tunables) >= 2:
+            opamp_comp = next(
+                c for c in graph.components
+                if c.comp_type == "U" and "358" in (c.spice_model + " " + c.value + " " + c.properties.get("DeviceName", "")).upper()
+            )
+            inp_pin = next((p.net for p in opamp_comp.pins if p.pin_number == "3"), "V_IN")
+            v_in = sim_result.node_voltages.get(inp_pin.upper(), 0.5)
+            if v_in > 1e-4:
+                desired_gain = v_fail_oa.target / v_in
+                desired_rf_rg = max(0.05, desired_gain - 1.0)
+                from spiceloop.spice.evaluator import E12_MANTISSAS, E24_MANTISSAS
+
+                t_rf, t_rg = r_tunables[0], r_tunables[1]
+                m_rg = E12_MANTISSAS if t_rg.series == "E12" else E24_MANTISSAS
+                best_oa: Optional[tuple[float, float, float]] = None
+                for exp in range(int(math.floor(math.log10(max(t_rg.min_value, 1e4)))), int(math.floor(math.log10(t_rg.max_value))) + 1):
+                    for mr in m_rg:
+                        rg_cand = mr * (10.0 ** exp)
+                        if rg_cand < t_rg.min_value or rg_cand > t_rg.max_value:
+                            continue
+                        rf_ideal = rg_cand * desired_rf_rg
+                        if rf_ideal < t_rf.min_value or rf_ideal > t_rf.max_value:
+                            continue
+                        rf_cand = snap_to_series(rf_ideal, t_rf.series)
+                        if rf_cand < t_rf.min_value or rf_cand > t_rf.max_value:
+                            continue
+                        v_est = v_in * (1.0 + rf_cand / rg_cand)
+                        err = abs(v_est - v_fail_oa.target) / max(v_fail_oa.target, 1e-9)
+                        if best_oa is None or err < best_oa[0]:
+                            best_oa = (err, rf_cand, rg_cand)
+                if best_oa is not None:
+                    best_err, rf_t, rg_t = best_oa
+                    v_pred = v_in * (1.0 + rf_t / rg_t)
+                    reasons.append(
+                        f"运放同相放大输出异常（实测 {v_fail_oa.measured:.3f}V，可能发生单电源轨削波饱和），"
+                        f"需将闭环增益调整为 Av={desired_gain:.2f}x（匹配 E24 预测输出 {v_pred:.3f}V，误差 {best_err*100:.2f}%）。"
+                    )
+                    _add_patch(t_rf.designator, rf_t, f"调整反馈电阻使 Av = 1 + Rf/Rg ≈ {desired_gain:.2f}x，消除削波饱和。")
+                    _add_patch(t_rg.designator, rg_t, "配合反馈电阻居中对齐目标输出并提升蒙特卡洛良率。")
+
     # Heuristic 2: DC voltage divider + thermal derating overload (or low MC yield re-centering)
     v_fail = next(
         (m for m in failing_metrics if m.metric.lower().startswith("v(") and m.measured is not None and m.target is not None),

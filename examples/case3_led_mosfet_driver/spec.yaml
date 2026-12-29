@@ -10,14 +10,20 @@ sources:
   - name: PWM
     node_pos: PWM_IN
     node_neg: GND
-    source_type: DC
-    dc_value: 3.3
+    source_type: PULSE
+    pulse_v1: 0.0
+    pulse_v2: 3.3
+    pulse_delay: "0.2m"
+    pulse_rise: "10u"
+    pulse_fall: "10u"
+    pulse_width: "0.8m"
+    pulse_period: "1.6m"
 analyses:
   op: true
   ac: false
   tran: true
-  tran_step: "50u"
-  tran_stop: "2m"
+  tran_step: "20u"
+  tran_stop: "3.6m"
   tran_probe_nodes:
     - LED_A
     - Q1_D

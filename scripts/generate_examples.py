@@ -385,14 +385,20 @@ sources:
   - name: PWM
     node_pos: PWM_IN
     node_neg: GND
-    source_type: DC
-    dc_value: 3.3
+    source_type: PULSE
+    pulse_v1: 0.0
+    pulse_v2: 3.3
+    pulse_delay: "0.2m"
+    pulse_rise: "10u"
+    pulse_fall: "10u"
+    pulse_width: "0.8m"
+    pulse_period: "1.6m"
 analyses:
   op: true
   ac: false
   tran: true
-  tran_step: "50u"
-  tran_stop: "2m"
+  tran_step: "20u"
+  tran_stop: "3.6m"
   tran_probe_nodes:
     - LED_A
     - Q1_D
@@ -464,6 +470,139 @@ tunables:
     max_value: 100000
 """
     cases.append(_write_case(examples / "case4_missing_gnd_exception", "case4_exception", "1000000000000004", "2000000000000004", c4_esch, c4_spec))
+
+    # Case 5: LM358 Non-Inverting Amplifier (rail clipping at 11x -> heals to 4.0x)
+    c5_esch = _build_esch2(
+        doc_uuid="1000000000000005",
+        sch_uuid="2000000000000005",
+        title="P1",
+        components=[
+            {"id": "1555555555550001", "device": "LM358", "footprint": "SOP-8", "designator": "U1", "value": "LM358", "model": "LM358", "pins": {"1": "V_OUT", "2": "V_FB", "3": "V_IN", "4": "GND", "5": "VCC5V"}, "x": 150, "y": 200},
+            {"id": "1555555555550002", "device": "R_0603", "footprint": "R0603", "designator": "R1", "value": "100k", "pins": {"1": "V_OUT", "2": "V_FB"}, "x": 150, "y": 120},
+            {"id": "1555555555550003", "device": "R_0603", "footprint": "R0603", "designator": "R2", "value": "10k", "pins": {"1": "V_FB", "2": "GND"}, "x": 90, "y": 120},
+            {"id": "1555555555550004", "device": "R_0603", "footprint": "R0603", "designator": "R3", "value": "10k", "pins": {"1": "V_OUT", "2": "GND"}, "x": 230, "y": 120},
+        ],
+        wires=[
+            ("3555555555550001", "V_IN", 50, 210, 150, 210),
+            ("3555555555550002", "V_OUT", 150, 200, 230, 200),
+            ("3555555555550003", "V_FB", 90, 120, 150, 120),
+            ("3555555555550004", "VCC5V", 150, 260, 150, 220),
+            ("3555555555550005", "GND", 150, 80, 150, 40),
+        ],
+    )
+    c5_spec = """name: "LM358 同相放大器单电源削波饱和自愈"
+description: "单电源 5V 供电、输入 0.5V DC。初始 R1=100k / R2=10k（理论 11x=5.5V），实测因 LM358 输出上限削波在 ~3.65V，需自动调整闭环增益至 4.0x (V_OUT=2.0V±5%)。"
+derating_factor: 0.70
+sources:
+  - name: VCC
+    node_pos: VCC5V
+    node_neg: GND
+    source_type: DC
+    dc_value: 5.0
+  - name: VIN
+    node_pos: V_IN
+    node_neg: GND
+    source_type: DC
+    dc_value: 0.5
+analyses:
+  op: true
+  ac: false
+  tran: false
+  monte_carlo:
+    enabled: true
+    runs: 25
+    r_tol_pct: 1.0
+    c_tol_pct: 5.0
+    seed: 42
+requirements:
+  - id: vout_gain
+    description: "非削波输出电压目标 2.0V ± 5%"
+    metric: "v(V_OUT)"
+    analysis: op
+    target: 2.0
+    tolerance_pct: 5.0
+    unit: "V"
+  - id: mc_yield
+    description: "蒙特卡洛良率 >= 95%"
+    metric: "mc_yield_pct"
+    analysis: monte_carlo
+    min_value: 95.0
+    unit: "%"
+tunables:
+  - designator: R1
+    series: E24
+    min_value: 1000
+    max_value: 200000
+    unit: ""
+  - designator: R2
+    series: E24
+    min_value: 1000
+    max_value: 100000
+    unit: ""
+"""
+    cases.append(_write_case(examples / "case5_opamp_noninverting_gain", "case5_lm358_gain", "1000000000000005", "2000000000000005", c5_esch, c5_spec))
+
+    # Case 6: NE555 Astable Oscillator Timing (echoes competition 555 theme -> heals to 100Hz ± 8%)
+    c6_esch = _build_esch2(
+        doc_uuid="1000000000000006",
+        sch_uuid="2000000000000006",
+        title="P1",
+        components=[
+            {"id": "1666666666660001", "device": "NE555", "footprint": "DIP-8", "designator": "U1", "value": "NE555", "model": "NE555", "pins": {"1": "GND", "2": "V_CAP", "3": "V_OUT", "4": "VCC5V", "5": "CTRL", "6": "V_CAP", "7": "DISCH", "8": "VCC5V"}, "x": 160, "y": 180},
+            {"id": "1666666666660002", "device": "R_0603", "footprint": "R0603", "designator": "R1", "value": "1k", "pins": {"1": "VCC5V", "2": "DISCH"}, "x": 80, "y": 240},
+            {"id": "1666666666660003", "device": "R_0603", "footprint": "R0603", "designator": "R2", "value": "100k", "pins": {"1": "DISCH", "2": "V_CAP"}, "x": 80, "y": 180},
+            {"id": "1666666666660004", "device": "C_0603", "footprint": "C0603", "designator": "C1", "value": "100nF", "pins": {"1": "V_CAP", "2": "GND"}, "x": 80, "y": 100},
+            {"id": "1666666666660005", "device": "C_0603", "footprint": "C0603", "designator": "C2", "value": "10nF", "pins": {"1": "CTRL", "2": "GND"}, "x": 220, "y": 100},
+        ],
+        wires=[
+            ("3666666666660001", "VCC5V", 80, 280, 160, 280),
+            ("3666666666660002", "DISCH", 80, 240, 160, 210),
+            ("3666666666660003", "V_CAP", 80, 180, 160, 160),
+            ("3666666666660004", "V_OUT", 160, 180, 260, 180),
+            ("3666666666660005", "CTRL", 220, 100, 160, 130),
+            ("3666666666660006", "GND", 80, 100, 220, 100),
+        ],
+    )
+    c6_spec = """name: "NE555 无稳态多谐振荡器频率调优（100Hz）"
+description: "呼应赛事 555 入门主题。初始 R1=1k / R2=100k / C1=100nF（实测约 71Hz），通过瞬态过零测频闭环调优至 100Hz ± 8%。"
+derating_factor: 0.70
+sources:
+  - name: VCC
+    node_pos: VCC5V
+    node_neg: GND
+    source_type: DC
+    dc_value: 5.0
+analyses:
+  op: false
+  ac: false
+  tran: true
+  tran_step: "200u"
+  tran_stop: "80m"
+  tran_probe_nodes:
+    - V_OUT
+    - V_CAP
+  monte_carlo:
+    enabled: true
+    runs: 10
+    r_tol_pct: 2.0
+    c_tol_pct: 2.0
+    seed: 42
+requirements:
+  - id: osc_freq
+    description: "NE555 输出方波频率 100Hz ± 8%"
+    metric: "freq_hz(V_OUT)"
+    analysis: tran
+    target: 100.0
+    tolerance_pct: 8.0
+    unit: "Hz"
+tunables:
+  - designator: R2
+    series: E24
+    min_value: 1000
+    max_value: 200000
+    unit: ""
+"""
+    cases.append(_write_case(examples / "case6_ne555_oscillator_timing", "case6_ne555_100hz", "1000000000000006", "2000000000000006", c6_esch, c6_spec))
 
     # Validate every generated .esch2 with real lceda-pro format validate!
     client = EdaCliClient()

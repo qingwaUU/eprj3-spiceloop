@@ -96,12 +96,15 @@ def _svg_tran(
     w, h, ml, mr, mt, mb = 720, 270, 56, 24, 24, 42
     pw, ph = w - ml - mr, h - mt - mb
 
-    # Pick current series if present, else first series
+    # Pick current series if present, else V(V_OUT), else first series
     def pick_series(wave: Optional[SimWaveform]) -> tuple[str, list[float]]:
         if not wave or not wave.series:
             return "", []
         for k, v in wave.series.items():
             if k.startswith("I("):
+                return k, v
+        for k, v in wave.series.items():
+            if k.upper() == "V(V_OUT)":
                 return k, v
         k = next(iter(wave.series))
         return k, wave.series[k]

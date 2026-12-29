@@ -1,0 +1,17 @@
+{
+  "name": "case5_lm358_gain",
+  "format": "eprj3",
+  "schematics": [
+    {
+      "uuid": "2000000000000005",
+      "name": "SCH1",
+      "pages": [
+        {
+          "uuid": "1000000000000005",
+          "name": "P1",
+          "file": "schematics/P1.esch2"
+        }
+      ]
+    }
+  ]
+}

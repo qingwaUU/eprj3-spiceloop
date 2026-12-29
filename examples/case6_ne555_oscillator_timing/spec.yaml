@@ -1,0 +1,38 @@
+name: "NE555 无稳态多谐振荡器频率调优（100Hz）"
+description: "呼应赛事 555 入门主题。初始 R1=1k / R2=100k / C1=100nF（实测约 71Hz），通过瞬态过零测频闭环调优至 100Hz ± 8%。"
+derating_factor: 0.70
+sources:
+  - name: VCC
+    node_pos: VCC5V
+    node_neg: GND
+    source_type: DC
+    dc_value: 5.0
+analyses:
+  op: false
+  ac: false
+  tran: true
+  tran_step: "200u"
+  tran_stop: "80m"
+  tran_probe_nodes:
+    - V_OUT
+    - V_CAP
+  monte_carlo:
+    enabled: true
+    runs: 10
+    r_tol_pct: 2.0
+    c_tol_pct: 2.0
+    seed: 42
+requirements:
+  - id: osc_freq
+    description: "NE555 输出方波频率 100Hz ± 8%"
+    metric: "freq_hz(V_OUT)"
+    analysis: tran
+    target: 100.0
+    tolerance_pct: 8.0
+    unit: "Hz"
+tunables:
+  - designator: R2
+    series: E24
+    min_value: 1000
+    max_value: 200000
+    unit: ""

@@ -102,6 +102,21 @@ def build_circuit_body(
             ne = _pin_node(c, "2")
             nc = _pin_node(c, "3")
             comp_lines.append(f"Q_{c.designator} {nc} {nb} {ne} {mname}")
+        elif c.comp_type == "U":
+            hint = spec.model_overrides.get(c.designator) or c.spice_model or c.value
+            resolved = resolve_model(hint, "U")
+            if not resolved:
+                warnings.append(f"Component {c.designator} ({hint}) has no behavioral SPICE subcircuit.")
+                continue
+            sname, scard = resolved
+            model_cards[sname] = scard
+            # Sort pins numerically (1, 2, ..., N)
+            ordered_pins = sorted(
+                c.pins,
+                key=lambda p: (int(p.pin_number) if p.pin_number.isdigit() else 999, p.pin_number),
+            )
+            nodes_str = " ".join(sanitize_node(p.net) for p in ordered_pins)
+            comp_lines.append(f"X_{c.designator} {nodes_str} {sname}")
         else:
             warnings.append(f"Component {c.designator} ({c.comp_type}) has no active SPICE macro.")
 
@@ -187,24 +202,33 @@ def build_tran_deck(
     comp_lines, model_lines, source_lines, warnings = build_circuit_body(graph, spec, value_overrides)
     ac = spec.analyses
     nodes = [sanitize_node(n) for n in (ac.tran_probe_nodes or [ac.ac_output_node]) if sanitize_node(n) != "0"]
-    # Also probe currents through first resistor or source for convenience
     probe_exprs = [f"v({n})" for n in nodes]
-    for c in graph.components:
-        if c.comp_type == "R":
-            n1 = _pin_node(c, "1")
-            n2 = _pin_node(c, "2")
-            rval = (value_overrides or {}).get(c.designator.upper(), parse_eng_value(c.value)) or 1.0
-            probe_exprs.append(f"(v({n1})-v({n2}))/{_fmt_num(rval)}")
-            break
+    has_timer = any(
+        c.comp_type == "U" and "555" in (c.spice_model + " " + c.value + " " + c.properties.get("DeviceName", "")).upper()
+        for c in graph.components
+    )
+    has_opamp = any(
+        c.comp_type == "U" and "358" in (c.spice_model + " " + c.value + " " + c.properties.get("DeviceName", "")).upper()
+        for c in graph.components
+    )
+    if not has_timer and not has_opamp:
+        for c in graph.components:
+            if c.comp_type == "R":
+                n1 = _pin_node(c, "1")
+                n2 = _pin_node(c, "2")
+                rval = (value_overrides or {}).get(c.designator.upper(), parse_eng_value(c.value)) or 1.0
+                probe_exprs.append(f"(v({n1})-v({n2}))/{_fmt_num(rval)}")
+                break
     if not probe_exprs:
         probe_exprs = ["v(1)"]
+    tran_cmd = f"tran {ac.tran_step} {ac.tran_stop} uic" if has_timer else f"tran {ac.tran_step} {ac.tran_stop}"
     lines = [
         f"* SpiceLoop TRAN Deck — {graph.project_name}",
         *model_lines,
         *comp_lines,
         *source_lines,
         ".control",
-        f"tran {ac.tran_step} {ac.tran_stop}",
+        tran_cmd,
         f"wrdata {out_data_path} {' '.join(probe_exprs)}",
         ".endc",
         ".end",

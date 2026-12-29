@@ -175,12 +175,14 @@ class EdaCliClient:
 
     def get_project_identity(self, session_id: str) -> dict[str, str]:
         code = """
+await eda.dmt_Project.waitForReady(undefined, 30000).catch(() => false);
 const proj = await eda.dmt_Project.getCurrentProjectInfo();
 if (!proj) throw new Error('No open project in session');
-const schs = await eda.dmt_Schematic.getAllSchematicsInfo();
-if (!schs || !schs.length) throw new Error('No schematic found in project');
+const schs = (await eda.dmt_Schematic.getAllSchematicsInfo()) || [];
+if (!schs.length) throw new Error('No schematic found in project');
 const sch = schs[0];
-const page = sch.page && sch.page[0];
+const pages = sch.page || [];
+const page = pages[0];
 if (!page) throw new Error('No schematic page found');
 return {
   projectId: proj.uuid,
@@ -191,6 +193,32 @@ return {
 };
 """
         return self.invoke_js(session_id, code)
+
+    def get_editor_runtime_info(self, session_id: str) -> dict[str, Any]:
+        code = """
+return {
+  version: eda.sys_Environment.getEditorCurrentVersion(),
+  isClient: eda.sys_Environment.isClient(),
+  isHalfOfflineMode: eda.sys_Environment.isHalfOfflineMode(),
+  projectsPaths: await eda.sys_FileSystem.getProjectsPaths().catch(() => [])
+};
+"""
+        return dict(self.invoke_js(session_id, code) or {})
+
+    def export_schematic_png_b64(self, session_id: str) -> str:
+        code = """
+await eda.sch_Document.waitForAllDocsConsistent({ timeoutMs: 30000 }).catch(() => null);
+const file = await eda.sch_ManufactureData.getPngFile().catch(() => null);
+if (!file) return '';
+const b64 = await new Promise((resolve) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(String(reader.result || '').split(',')[1] || '');
+  reader.onerror = () => resolve('');
+  reader.readAsDataURL(file);
+});
+return b64;
+"""
+        return str(self.invoke_js(session_id, code) or "")
 
     def export_netlist_json(self, session_id: str) -> str:
         code = """

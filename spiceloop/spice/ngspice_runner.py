@@ -153,6 +153,49 @@ def _compute_passive_powers(
     return currents, powers
 
 
+def _extract_oscillation_metrics(times: list[float], vals: list[float]) -> Optional[tuple[float, float]]:
+    """Extract (freq_hz, duty_pct) from a switching waveform using midpoint crossings."""
+    if len(times) < 10 or len(vals) < 10:
+        return None
+    # Skip initial startup transient (first 15% of simulation time)
+    t_start = times[0] + 0.15 * (times[-1] - times[0])
+    idx0 = next((i for i, t in enumerate(times) if t >= t_start), 0)
+    tail = vals[idx0:]
+    if len(tail) < 6:
+        return None
+    vmin, vmax = min(tail), max(tail)
+    if vmax - vmin < 0.5:
+        return None
+    vmid = 0.5 * (vmin + vmax)
+    rises: list[float] = []
+    falls: list[float] = []
+    for i in range(idx0, len(vals) - 1):
+        v1, v2 = vals[i], vals[i + 1]
+        if v1 < vmid <= v2:
+            denom = v2 - v1
+            frac = 0.0 if abs(denom) < 1e-12 else (vmid - v1) / denom
+            rises.append(times[i] + frac * (times[i + 1] - times[i]))
+        elif v1 >= vmid > v2:
+            denom = v1 - v2
+            frac = 0.0 if abs(denom) < 1e-12 else (v1 - vmid) / denom
+            falls.append(times[i] + frac * (times[i + 1] - times[i]))
+    if len(rises) < 2:
+        return None
+    periods = [rises[i + 1] - rises[i] for i in range(len(rises) - 1) if rises[i + 1] > rises[i]]
+    if not periods:
+        return None
+    avg_period = sum(periods) / len(periods)
+    freq_hz = 1.0 / avg_period
+    # Estimate duty cycle from high segments
+    highs: list[float] = []
+    for r in rises[:-1]:
+        f_next = next((f for f in falls if f > r), None)
+        if f_next is not None:
+            highs.append(f_next - r)
+    duty_pct = 100.0 * (sum(highs) / len(highs)) / avg_period if highs else 50.0
+    return float(freq_hz), float(max(0.0, min(100.0, duty_pct)))
+
+
 def _extract_cutoff_hz(freqs: list[float], dbs: list[float]) -> Optional[float]:
     if len(freqs) < 2 or len(dbs) < 2:
         return None
@@ -284,6 +327,10 @@ def _run_ngspice_once(
                     result.tran_summary[f"v_min({node})"] = float(min(vals))
                     result.tran_summary[f"v_avg({node})"] = float(sum(half) / max(len(half), 1))
                     result.tran_summary[f"v_pp({node})"] = float(max(half) - min(half))
+                    osc = _extract_oscillation_metrics(times, vals)
+                    if osc is not None:
+                        result.tran_summary[f"freq_hz({node})"] = osc[0]
+                        result.tran_summary[f"duty_pct({node})"] = osc[1]
             # Last column is branch current through first resistor
             r_col = 1 + len(nodes) * 2
             first_r = next((c.designator.upper() for c in graph.components if c.comp_type == "R"), None)

@@ -59,6 +59,53 @@ SPICE_MODELS: dict[str, tuple[str, str]] = {
     ),
 }
 
+SUBCKT_MODELS: dict[str, tuple[str, str]] = {
+    # Pin order: 1=OUT, 2=IN-, 3=IN+, 4=VSS/GND, 5=VCC (matches single-opamp SpiceLoop convention)
+    # Smooth behavioral rail clamp reproducing realistic LM358 single-supply swing: [VSS+0.05V, VCC-1.35V]
+    "LM358": (
+        "X_LM358",
+        """* Behavioral LM358 Op-Amp Macromodel (GBW ~1MHz, Aol=1e5, realistic single-supply rail clamp)
+.subckt X_LM358 out inm inp vss vcc
+Rin inp inm 10Meg
+Rcm1 inp vss 100Meg
+Rcm2 inm vss 100Meg
+* High-gain differential stage with smooth tanh saturation clamped to [V(vss)+0.05, V(vcc)-1.35]
+B_raw gain_node 0 V = 1e5 * (v(inp) - v(inm))
+R_pole gain_node pole_node 1k
+C_pole pole_node 0 15.9u
+* Smooth soft-clip between lo = v(vss)+0.05 and hi = v(vcc)-1.35
+B_out out_int 0 V = 0.5*((v(vcc)-1.35)+(v(vss)+0.05)) + 0.5*((v(vcc)-1.35)-(v(vss)+0.05))*tanh((v(pole_node)-0.5*((v(vcc)-1.35)+(v(vss)+0.05)))/max(0.5*((v(vcc)-1.35)-(v(vss)+0.05)),0.1))
+R_out out_int out 20
+.ends X_LM358""",
+    ),
+    # Pin order: 1=GND, 2=TRIG, 3=OUT, 4=RESET, 5=CTRL, 6=THRES, 7=DISCH, 8=VCC (standard DIP-8 NE555)
+    # True hysteretic SPICE voltage-controlled switch macromodel (verified oscillating in ngspice-47).
+    "NE555": (
+        "X_NE555",
+        """* Behavioral NE555 Timer Macromodel (DIP-8 pinout, true hysteretic SPICE SW latch)
+.subckt X_NE555 gnd trig out reset ctrl thres disch vcc
+R_d1 vcc ctrl 5k
+R_d2 ctrl low_ref 5k
+R_d3 low_ref gnd 5k
+R_trig trig gnd 100Meg
+R_thres thres gnd 100Meg
+R_rst reset vcc 100Meg
+* Normalized sense voltage: +1 at thres=ctrl (2/3 VCC), -1 at trig=low_ref (1/3 VCC)
+B_sense sense 0 V = (0.5*(v(thres)+v(trig)) - 0.5*(v(ctrl)+v(low_ref))) / max(0.5*(v(ctrl)-v(low_ref)), 0.05)
+* Hysteretic discharge switch: closes at sense > +1 (2/3 VCC), opens at sense < -1 (1/3 VCC)
+.model SW_DISCH SW(Vt=0.0 Vh=1.0 Ron=15 Roff=10Meg)
+S_disch disch gnd sense 0 SW_DISCH
+* Companion hysteretic logic switch producing q_node (1 when charging / open, 0 when discharging / closed)
+V_one one 0 DC 1
+R_qpull one q_node 1k
+.model SW_QLOGIC SW(Vt=0.0 Vh=1.0 Ron=1 Roff=10Meg)
+S_q q_node 0 sense 0 SW_QLOGIC
+B_out out_int gnd V = 0.1 + max(0, (v(vcc) - v(gnd)) - 1.3) * v(q_node)
+R_out out_int out 25
+.ends X_NE555""",
+    ),
+}
+
 ALIAS_MAP: dict[str, str] = {
     "LED": "LED_RED",
     "LED-RED": "LED_RED",
@@ -75,6 +122,12 @@ ALIAS_MAP: dict[str, str] = {
     "MMBT2222": "2N2222",
     "1N4148W": "1N4148",
     "1N4148WS": "1N4148",
+    "LM358DR": "LM358",
+    "LM358N": "LM358",
+    "LM358P": "LM358",
+    "NE555P": "NE555",
+    "NE555D": "NE555",
+    "NE555DR": "NE555",
 }
 
 MODEL_NAME_MAP: dict[str, str] = {
@@ -94,19 +147,26 @@ MODEL_NAME_MAP: dict[str, str] = {
 
 
 def resolve_model(hint: str, comp_type: str = "") -> Optional[tuple[str, str]]:
-    """Resolve a component model name/hint to (ngspice_model_name, model_card)."""
+    """Resolve a component model name/hint to (ngspice_model_or_subckt_name, card_text)."""
     key = (hint or "").strip().upper()
     if key in ALIAS_MAP:
         key = ALIAS_MAP[key]
+    if key in SUBCKT_MODELS:
+        return SUBCKT_MODELS[key]
     if key in SPICE_MODELS:
         return MODEL_NAME_MAP[key], SPICE_MODELS[key][1]
 
-    # Substring match
+    # Substring match (check subcircuits first for U-type ICs)
+    for known in SUBCKT_MODELS:
+        if known in key:
+            return SUBCKT_MODELS[known]
     for known in SPICE_MODELS:
         if known in key:
             return MODEL_NAME_MAP[known], SPICE_MODELS[known][1]
     for alias, canon in ALIAS_MAP.items():
         if alias in key:
+            if canon in SUBCKT_MODELS:
+                return SUBCKT_MODELS[canon]
             return MODEL_NAME_MAP[canon], SPICE_MODELS[canon][1]
 
     # Sensible defaults for common device classes

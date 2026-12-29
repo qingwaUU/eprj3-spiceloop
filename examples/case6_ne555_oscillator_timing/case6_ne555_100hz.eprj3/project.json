@@ -1,0 +1,17 @@
+{
+  "name": "case6_ne555_100hz",
+  "format": "eprj3",
+  "schematics": [
+    {
+      "uuid": "2000000000000006",
+      "name": "SCH1",
+      "pages": [
+        {
+          "uuid": "1000000000000006",
+          "name": "P1",
+          "file": "schematics/P1.esch2"
+        }
+      ]
+    }
+  ]
+}
