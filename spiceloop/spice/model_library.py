@@ -35,18 +35,18 @@ SPICE_MODELS: dict[str, tuple[str, str]] = {
         "D",
         ".model LED_WHITE D(Is=5.0e-28 Rs=4.2 N=2.05 Eg=3.1 Cjo=1e-11 Bv=5)",
     ),
-    # Low-side N-MOSFETs (Vto ~ 1.0V..2.0V, realistic Rds_on)
+    # Low-side N-MOSFETs (Vto ~ 1.0V..2.0V, valid SPICE Level-1 overlap cap params Cgso/Cgdo)
     "AO3400": (
         "M",
-        ".model M_AO3400 NMOS(Level=1 Vto=1.05 Kp=18.0 Rd=0.015 Rs=0.015 Cgs=450p Cgd=110p)",
+        ".model M_AO3400 NMOS(Level=1 Vto=1.05 Kp=18.0 Rd=0.015 Rs=0.015 Cgso=4.5e-10 Cgdo=1.1e-10)",
     ),
     "2N7002": (
         "M",
-        ".model M_2N7002 NMOS(Level=1 Vto=2.0 Kp=0.35 Rd=0.8 Rs=0.2 Cgs=25p Cgd=10p)",
+        ".model M_2N7002 NMOS(Level=1 Vto=2.0 Kp=0.35 Rd=0.8 Rs=0.2 Cgso=2.5e-11 Cgdo=1.0e-11)",
     ),
     "SI2302": (
         "M",
-        ".model M_SI2302 NMOS(Level=1 Vto=1.0 Kp=10.0 Rd=0.025 Rs=0.02 Cgs=300p Cgd=80p)",
+        ".model M_SI2302 NMOS(Level=1 Vto=1.0 Kp=10.0 Rd=0.025 Rs=0.02 Cgso=3.0e-10 Cgdo=8.0e-11)",
     ),
     # BJTs
     "2N2222": (

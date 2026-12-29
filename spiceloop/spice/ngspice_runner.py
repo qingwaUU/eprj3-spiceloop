@@ -234,7 +234,12 @@ def _run_ngspice_once(
             result.error = f"ngspice OP failed (rc={rc}): {std_out[:400]}"
             return result
         volts, br_curr = _parse_op_log(log_text)
-        if not volts and ("singular" in log_text.lower() or "error" in log_text.lower()):
+        log_low = log_text.lower()
+        if "unrecognized parameter" in log_low or "read-only instance parameter" in log_low:
+            result.ok = False
+            result.error = f"ngspice model parameter error: {log_text.strip()[:500]}"
+            return result
+        if not volts and ("singular" in log_low or "error" in log_low):
             result.ok = False
             result.error = f"ngspice OP convergence/syntax error: {log_text[-500:]}"
             return result
@@ -465,17 +470,21 @@ def run_simulation(
     spec: DesignSpec,
     value_overrides: Optional[dict[str, float]] = None,
     include_monte_carlo: bool = True,
-    allow_fallback: bool = True,
+    allow_fallback: bool = False,
     include_waveforms: bool = True,
 ) -> SimResult:
-    """Execute full SPICE simulation (prefers real ngspice; optional MNA fallback)."""
+    """Execute full SPICE simulation (requires real ngspice by default; never fakes PASS)."""
     exe = find_ngspice()
     if exe is None:
         if not allow_fallback:
             return SimResult(
                 engine="ngspice",
                 ok=False,
-                error="ngspice binary not found. Run `spiceloop setup-ngspice` first.",
+                error=(
+                    "未检测到 ngspice 求解器！SpiceLoop 拒绝在缺少真实 ngspice 时输出假 PASS。"
+                    "请先运行 `spiceloop setup-ngspice`（Windows）或 `apt/brew install ngspice` 安装 ngspice；"
+                    "仅调试线性电路时可显式传入 `--allow-fallback`。"
+                ),
             )
         return run_mna_fallback(graph, spec, value_overrides)
 

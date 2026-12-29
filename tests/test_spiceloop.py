@@ -94,6 +94,48 @@ def test_ngspice_binary_present():
     assert find_ngspice() is not None, "Run `spiceloop setup-ngspice` first"
 
 
+def test_case3_ao3400_ngspice_log_clean():
+    """Ensure AO3400 Level-1 MOSFET model uses valid Cgso/Cgdo params with zero ngspice param warnings."""
+    import subprocess
+    import tempfile
+    from spiceloop.agent.loop import load_spec
+    from spiceloop.spice.netlist_builder import build_op_deck, build_tran_deck
+
+    exe = find_ngspice()
+    assert exe is not None
+    graph = parse_eprj3_project(EXAMPLES / "case3_led_mosfet_driver")
+    spec = load_spec(EXAMPLES / "case3_led_mosfet_driver" / "spec.yaml")
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_p = Path(tmp)
+        op_deck, _ = build_op_deck(graph, spec)
+        tran_deck, _ = build_tran_deck(graph, spec, (tmp_p / "tran.dat").as_posix())
+        for tag, deck in (("op", op_deck), ("tran", tran_deck)):
+            cir = tmp_p / f"{tag}.cir"
+            log = tmp_p / f"{tag}.log"
+            cir.write_text(deck, encoding="utf-8")
+            proc = subprocess.run([str(exe), "-b", "-o", str(log), str(cir)], capture_output=True, text=True, timeout=20)
+            assert proc.returncode == 0, f"{tag} failed: {proc.stderr}"
+            log_text = log.read_text(encoding="utf-8", errors="replace").lower()
+            assert "read-only instance parameter" not in log_text, f"Invalid MOSFET param in {tag}: {log_text}"
+            assert "unrecognized parameter" not in log_text, f"Unrecognized param in {tag}: {log_text}"
+
+
+def test_missing_ngspice_errors_clearly_without_fake_pass(monkeypatch, tmp_path: Path):
+    """When ngspice is missing, SpiceLoop must return SIM_ERROR rather than a fake PASS."""
+    import spiceloop.spice.ngspice_runner as nr
+
+    monkeypatch.setattr(nr, "find_ngspice", lambda *args, **kwargs: None)
+    src = EXAMPLES / "case1_voltage_divider_overload"
+    rep = run_heal_loop(
+        project_path=src,
+        spec_path=src / "spec.yaml",
+        out_dir=tmp_path / "case1_no_ngspice",
+    )
+    assert rep.status == "SIM_ERROR"
+    assert rep.baseline is not None and rep.baseline.ok is False
+    assert any("ngspice" in n.lower() for n in rep.notes)
+
+
 @pytest.mark.parametrize(
     "case_name",
     [

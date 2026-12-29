@@ -52,6 +52,10 @@ flowchart LR
 - Windows 10/11（亦支持 macOS / Linux）
 - Python >= 3.10
 - **嘉立创EDA专业版桌面客户端** V4.1.70+（推荐 V4.1.118+，已实测 V4.1.140 / V4.1.148）
+- **必须安装真实 `ngspice`**：
+
+> [!IMPORTANT]
+> **SpiceLoop 默认强制要求真实 `ngspice` 物理求解器**（如 `ngspice-47`）。若未安装 `ngspice`，`spiceloop analyze` / `heal` / `benchmark` 会**直接返回 `status: SIM_ERROR` 并明确报错退出**，绝不会悄悄回退并输出假 `PASS`。（仅在明确调试纯线性阻容电路时，才可显式传入 `--allow-fallback`。）
 
 ### 2. 安装步骤
 ```powershell
