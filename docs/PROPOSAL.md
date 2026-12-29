@@ -66,6 +66,8 @@
 | **Case 2**: `case2_rc_lowpass_filter` | 正常闭环 | 一阶 RC 低通滤波，`R1=10kΩ / C1=100nF`（`fc≈159Hz`），目标 `1000Hz ± 5%` | `ngspice` AC 扫频检出 `-3dB` 截止频率偏差 → 自动调参为标准 E24 `1.6kΩ` → `fc≈995Hz` 达标，输出红/绿双曲线 Bode 图 |
 | **Case 3**: `case3_led_mosfet_driver` | 正常闭环 | 5V 红光 LED + `AO3400` NMOS 驱动，`R1=33Ω`（0603）导致过流 (~90mA) 与过功率 | `ngspice` 瞬态仿真检出过流/过热 → 自动替换为 E24 限流电阻 → `I_LED ∈ [8mA, 15mA]`、`P(R1) < 0.07W` |
 | **Case 4**: `case4_missing_gnd_exception` | 异常处理 | 原理图缺少 `GND` 参考节点且存在无效参数 `TBD` | 静态排雷阶段安全拦截，不崩溃、不乱改文件，输出含 `MISSING_GND` 与 `INVALID_VALUE` 修复建议的结构化 JSON/HTML |
+| **Case 5**: `case5_opamp_noninverting_gain` | 正常闭环 | 单电源 5V `LM358` 同相放大器，`11x` 增益发生轨削波饱和（`~3.65V`） | 行为级 `.SUBCKT LM358` 检出削波 → 自动搜索 E24 反馈比至 `4.0x` → `V_OUT≈2.00V`、蒙特卡洛良率 ≥ 95% |
+| **Case 6**: `case6_ne555_oscillator_timing` | 正常闭环 | `NE555` 无稳态多谐振荡器（呼应赛事 555 主题），初始约 `71Hz` | 行为级 `.SUBCKT NE555` + 瞬态过零测频 → 自动调优 `R2` 至目标 `100Hz ± 8%`，输出双曲线方波叠加对比图 |
 
 ---
 

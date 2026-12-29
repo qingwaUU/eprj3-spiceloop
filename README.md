@@ -70,10 +70,11 @@ python -m venv .venv
 
 ---
 
-## 四、4 个可直接运行的测试案例
+## 四、6 个可直接运行的测试案例
 
 > 所有案例 `.esch2` 文件均已通过真实 `lceda-pro format validate --file <path>` 校验（**0 ERROR**）。  
-> 运行时建议使用 `--out-dir` 输出到副本目录，避免污染 `examples/` 原始基线文件。
+> 运行时建议使用 `--out-dir` 输出到副本目录，避免污染 `examples/` 原始基线文件。  
+> 也可以直接启动零依赖交互工作台 **`.\.venv\Scripts\spiceloop ui`**（默认 `http://127.0.0.1:8765/`），一键点选任意案例查看实时 SVG 对比波形报告。
 
 ### Case 1：12V → 3.3V 分压电路过功率与精度自愈（DC OP + 热降额 + Monte Carlo）
 ```powershell
@@ -83,9 +84,7 @@ python -m venv .venv
   --report outputs/demo/case1_report.html `
   --json outputs/demo/case1_trace.json
 ```
-- **预期结果**：
-  - 初始 `R1=100Ω, R2=39Ω`（0603, 0.1W）：功耗超限烧毁且 `V_OUT` 偏差 → `FAIL`
-  - 自动抬升阻值并匹配 E24 分压比 → `status: PASS`、`engine: ngspice`、`format_validate: PASS`、`P(R1)/P(R2) < 0.07W`、`V_OUT` 落在 `3.3V ± 3%`、Monte Carlo 良率 ≥ 95%。
+- **预期结果**：初始 `R1=100Ω / R2=39Ω` 过热烧毁且 MC 良率不足 → 自动搜索 E24 `24k / 9.1k` → `V_OUT≈3.299V`、`P(R1)/P(R2)<0.004W`、**Monte Carlo 良率 100%**。
 
 ### Case 2：一阶 RC 低通滤波器截止频率调优（AC 扫频 + 双曲线 Bode 图）
 ```powershell
@@ -95,11 +94,9 @@ python -m venv .venv
   --report outputs/demo/case2_report.html `
   --json outputs/demo/case2_trace.json
 ```
-- **预期结果**：
-  - 初始 `R1=10kΩ, C1=100nF`：`fc ≈ 159Hz`，远偏离目标 `1000Hz ± 5%` → `FAIL`
-  - 自动调参为标准 E24 `1.6kΩ` → `fc ≈ 995Hz`、`status: PASS`、`engine: ngspice`、`format_validate: PASS`，HTML 报告内含红（修复前）/绿（修复后）Bode 幅频曲线对比。
+- **预期结果**：初始 `fc≈159Hz` → 自动调参为 E24 `1.6kΩ` → `fc≈995Hz`、**Monte Carlo 良率 100%**。
 
-### Case 3：5V 红光 LED + AO3400 NMOS 驱动限流自愈（瞬态仿真）
+### Case 3：5V 红光 LED + AO3400 NMOS PWM 驱动限流自愈（动态瞬态方波）
 ```powershell
 .\.venv\Scripts\spiceloop heal examples/case3_led_mosfet_driver `
   --spec examples/case3_led_mosfet_driver/spec.yaml `
@@ -107,9 +104,7 @@ python -m venv .venv
   --report outputs/demo/case3_report.html `
   --json outputs/demo/case3_trace.json
 ```
-- **预期结果**：
-  - 初始 `R1=33Ω`（0603）：LED 电流过流远超 `20mA` 且电阻过热 → `FAIL`
-  - 自动替换为标准 E24 限流阻值 → `I_LED ∈ [8mA, 15mA]`、`P(R1) < 0.07W`、`status: PASS`。
+- **预期结果**：初始 `R1=33Ω` 过流 >80mA → 2 轮收敛至 `270Ω` → `I_LED≈11.1mA`、`P(R1)<0.07W`，报告含动态 PWM 脉冲电流波形对比。
 
 ### Case 4：异常工况安全拦截（缺 GND + 无效参数 `TBD`）
 ```powershell
@@ -119,9 +114,27 @@ python -m venv .venv
   --report outputs/demo/case4_report.html `
   --json outputs/demo/case4_trace.json
 ```
-- **预期结果**：
-  - 无 Traceback 崩溃，返回退出码 `2` 与 `status: STATIC_ERROR`；
-  - `static_errors` 精准检出 `MISSING_GND` 与 `INVALID_VALUE`，HTML/JSON 报告给出可执行修复建议。
+- **预期结果**：无崩溃返回退出码 `2` 与 `status: STATIC_ERROR`，精准检出 `MISSING_GND` 与 `INVALID_VALUE`。
+
+### Case 5：LM358 同相放大器单电源削波饱和自愈（行为级 `.SUBCKT`）
+```powershell
+.\.venv\Scripts\spiceloop heal examples/case5_opamp_noninverting_gain `
+  --spec examples/case5_opamp_noninverting_gain/spec.yaml `
+  --out-dir outputs/demo/case5 `
+  --report outputs/demo/case5_report.html `
+  --json outputs/demo/case5_trace.json
+```
+- **预期结果**：单电源 5V 下初始 `11x` 增益发生轨削波（实测 `~3.65V`）→ 自动搜寻最优 E24 反馈比至 `4.0x` → `V_OUT≈2.00V`、**Monte Carlo 良率 ≥ 95%**。
+
+### Case 6：NE555 无稳态多谐振荡器频率调优（100Hz，呼应赛事 555 主题）
+```powershell
+.\.venv\Scripts\spiceloop heal examples/case6_ne555_oscillator_timing `
+  --spec examples/case6_ne555_oscillator_timing/spec.yaml `
+  --out-dir outputs/demo/case6 `
+  --report outputs/demo/case6_report.html `
+  --json outputs/demo/case6_trace.json
+```
+- **预期结果**：初始 `R1=1k / R2=100k / C1=100nF`（约 `71Hz`）→ 自动瞬态过零测频并调优 `R2` → 方波频率收敛至 `100Hz ± 8%`，报告展示红/绿方波叠加对比。
 
 ---
 

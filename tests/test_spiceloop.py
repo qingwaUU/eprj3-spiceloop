@@ -60,7 +60,7 @@ def test_all_example_esch2_pass_lceda_format_validate():
     assert eda.ok, "lceda-pro must be installed for format validation"
     client = EdaCliClient(eda.executable)
     esch_files = sorted(EXAMPLES.rglob("*.esch2"))
-    assert len(esch_files) == 4
+    assert len(esch_files) == 6
     for ef in esch_files:
         res = client.validate_format(ef)
         assert res.ok, f"format validate failed on {ef}: {res.problems}"
@@ -100,6 +100,8 @@ def test_ngspice_binary_present():
         "case1_voltage_divider_overload",
         "case2_rc_lowpass_filter",
         "case3_led_mosfet_driver",
+        "case5_opamp_noninverting_gain",
+        "case6_ne555_oscillator_timing",
     ],
 )
 def test_closed_loop_heal_end_to_end(tmp_path: Path, case_name: str):
@@ -125,6 +127,38 @@ def test_closed_loop_heal_end_to_end(tmp_path: Path, case_name: str):
     html_text = rendered.read_text(encoding="utf-8")
     assert "ngspice" in html_text
     assert "format validate: PASS" in html_text
+
+
+def test_web_dashboard_api():
+    import threading
+    import httpx
+    from spiceloop.web.server import create_server
+
+    server = create_server(host="127.0.0.1", port=0)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        base = f"http://127.0.0.1:{port}"
+        with httpx.Client(timeout=15.0) as client:
+            r_home = client.get(base + "/")
+            assert r_home.status_code == 200
+            assert "SpiceLoop" in r_home.text
+
+            r_doc = client.get(base + "/api/doctor")
+            assert r_doc.status_code == 200
+            assert r_doc.json()["ngspice"]["found"] is True
+
+            r_cases = client.get(base + "/api/cases")
+            assert r_cases.status_code == 200
+            ids = [c["id"] for c in r_cases.json()["cases"]]
+            assert "case1_voltage_divider_overload" in ids
+            assert "case5_opamp_noninverting_gain" in ids
+            assert "case6_ne555_oscillator_timing" in ids
+            assert len(r_cases.json()["providers"]) >= 13
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
 def test_case4_exception_handled_cleanly(tmp_path: Path):
