@@ -26,7 +26,7 @@ def load_spec(spec_path: str | Path) -> DesignSpec:
 def run_analyze(
     project_path: str | Path,
     spec_path: str | Path,
-    allow_fallback: bool = True,
+    allow_fallback: bool = False,
 ) -> HealReport:
     """Run Stage-1 static guard + baseline SPICE simulation + sensitivity ranking (read-only)."""
     t0 = time.perf_counter()
@@ -95,7 +95,7 @@ def run_heal_loop(
     in_place: bool = False,
     use_cli_drc: bool = False,
     validate_format: bool = True,
-    allow_fallback: bool = True,
+    allow_fallback: bool = False,
 ) -> HealReport:
     """Execute full closed-loop: Static Guard -> Sim -> Sensitivity -> Agent Patch -> Validate -> Re-Sim."""
     t0 = time.perf_counter()
@@ -217,6 +217,7 @@ def run_heal_loop(
                 sim_result=next_sim,
                 provider_latency_ms=proposal.latency_ms,
                 provider_tokens=proposal.tokens,
+                llm_raw_response=proposal.raw_response,
             )
         )
         current_sim = next_sim

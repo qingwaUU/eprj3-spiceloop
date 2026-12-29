@@ -250,6 +250,7 @@ class IterationRecord(BaseModel):
     sim_result: SimResult
     provider_latency_ms: int = 0
     provider_tokens: dict[str, int] = Field(default_factory=dict)
+    llm_raw_response: str = ""
 
 
 class HealReport(BaseModel):
@@ -276,6 +277,7 @@ class HealReport(BaseModel):
 class BenchmarkRecord(BaseModel):
     provider: str
     model: str
+    endpoint: str = ""
     case_name: str
     status: str
     baseline_passed: bool
@@ -285,4 +287,7 @@ class BenchmarkRecord(BaseModel):
     format_validate_ok: Optional[bool]
     total_duration_ms: int
     tokens: dict[str, int] = Field(default_factory=dict)
+    applied_patches: list[str] = Field(default_factory=list)
+    final_metrics: list[dict[str, Any]] = Field(default_factory=list)
+    io_trace: list[dict[str, Any]] = Field(default_factory=list)
     error: str = ""

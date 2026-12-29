@@ -431,6 +431,52 @@ def _propose_physics_guided(
     )
 
 
+def _normalize_relay_url(raw: str) -> str:
+    url = raw.strip().rstrip("/")
+    if not url.endswith("/v1") and "/v1/" not in url:
+        url += "/v1"
+    return url
+
+
+def _sanitize_error_text(text: str, api_key: str) -> str:
+    out = (text or "").strip()
+    if api_key and api_key in out:
+        out = out.replace(api_key, "<REDACTED>")
+    return out[:400]
+
+
+def resolve_effective_vendor(provider: str, model: Optional[str] = None) -> tuple[VendorConfig, str, str]:
+    """Resolve effective VendorConfig, model name, and API key (supporting SPICELOOP_API_BASE/KEY relay)."""
+    prov = provider.strip().lower()
+    if prov not in VENDOR_REGISTRY:
+        raise ValueError(
+            f"Unknown provider '{provider}'. Supported: physics-guided, {', '.join(VENDOR_REGISTRY)}"
+        )
+    base_vendor = VENDOR_REGISTRY[prov]
+    chosen_model = model or base_vendor.default_model
+
+    relay_base = os.environ.get("SPICELOOP_API_BASE", "").strip()
+    vendor_base = os.environ.get(f"{prov.upper()}_BASE_URL", "").strip()
+    api_key = (
+        os.environ.get(base_vendor.api_key_env, "").strip()
+        or os.environ.get("SPICELOOP_API_KEY", "").strip()
+    )
+
+    effective_base = vendor_base or relay_base
+    if effective_base:
+        vendor = VendorConfig(
+            name=base_vendor.name,
+            display_name=base_vendor.display_name,
+            protocol="openai",
+            base_url=_normalize_relay_url(effective_base),
+            default_model=chosen_model,
+            api_key_env=base_vendor.api_key_env,
+        )
+    else:
+        vendor = base_vendor
+    return vendor, chosen_model, api_key
+
+
 def _call_llm_vendor(
     vendor: VendorConfig,
     model: str,
@@ -439,66 +485,76 @@ def _call_llm_vendor(
     timeout: float = 60.0,
 ) -> tuple[str, dict[str, int]]:
     headers = {"Content-Type": "application/json"}
-    if vendor.protocol == "openai":
-        if api_key:
-            headers["Authorization"] = f"Bearer {api_key}"
-        url = f"{vendor.base_url.rstrip('/')}/chat/completions"
-        body = {
-            "model": model,
-            "temperature": 0.1,
-            "messages": [
-                {"role": "system", "content": "Output strictly valid JSON only."},
-                {"role": "user", "content": prompt},
-            ],
-        }
-        with httpx.Client(timeout=timeout) as client:
-            resp = client.post(url, headers=headers, json=body)
-            resp.raise_for_status()
-            data = resp.json()
-        text = data["choices"][0]["message"]["content"]
-        usage = data.get("usage") or {}
-        return text, {
-            "prompt_tokens": int(usage.get("prompt_tokens", 0)),
-            "completion_tokens": int(usage.get("completion_tokens", 0)),
-        }
+    try:
+        if vendor.protocol == "openai":
+            if api_key:
+                headers["Authorization"] = f"Bearer {api_key}"
+            url = f"{vendor.base_url.rstrip('/')}/chat/completions"
+            body = {
+                "model": model,
+                "temperature": 0.1,
+                "messages": [
+                    {"role": "system", "content": "Output strictly valid JSON only."},
+                    {"role": "user", "content": prompt},
+                ],
+            }
+            with httpx.Client(timeout=timeout) as client:
+                resp = client.post(url, headers=headers, json=body)
+                resp.raise_for_status()
+                data = resp.json()
+            text = data["choices"][0]["message"]["content"]
+            usage = data.get("usage") or {}
+            return text, {
+                "prompt_tokens": int(usage.get("prompt_tokens", 0)),
+                "completion_tokens": int(usage.get("completion_tokens", 0)),
+            }
 
-    if vendor.protocol == "anthropic":
-        headers["x-api-key"] = api_key
-        headers["anthropic-version"] = "2023-06-01"
-        url = f"{vendor.base_url.rstrip('/')}/messages"
-        body = {
-            "model": model,
-            "max_tokens": 1024,
-            "temperature": 0.1,
-            "messages": [{"role": "user", "content": prompt}],
-        }
-        with httpx.Client(timeout=timeout) as client:
-            resp = client.post(url, headers=headers, json=body)
-            resp.raise_for_status()
-            data = resp.json()
-        text = "".join(blk.get("text", "") for blk in data.get("content", []))
-        usage = data.get("usage") or {}
-        return text, {
-            "prompt_tokens": int(usage.get("input_tokens", 0)),
-            "completion_tokens": int(usage.get("output_tokens", 0)),
-        }
+        if vendor.protocol == "anthropic":
+            headers["x-api-key"] = api_key
+            headers["anthropic-version"] = "2023-06-01"
+            url = f"{vendor.base_url.rstrip('/')}/messages"
+            body = {
+                "model": model,
+                "max_tokens": 1024,
+                "temperature": 0.1,
+                "messages": [{"role": "user", "content": prompt}],
+            }
+            with httpx.Client(timeout=timeout) as client:
+                resp = client.post(url, headers=headers, json=body)
+                resp.raise_for_status()
+                data = resp.json()
+            text = "".join(blk.get("text", "") for blk in data.get("content", []))
+            usage = data.get("usage") or {}
+            return text, {
+                "prompt_tokens": int(usage.get("input_tokens", 0)),
+                "completion_tokens": int(usage.get("output_tokens", 0)),
+            }
 
-    if vendor.protocol == "gemini":
-        url = f"{vendor.base_url.rstrip('/')}/models/{model}:generateContent?key={api_key}"
-        body = {
-            "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0.1, "responseMimeType": "application/json"},
-        }
-        with httpx.Client(timeout=timeout) as client:
-            resp = client.post(url, headers=headers, json=body)
-            resp.raise_for_status()
-            data = resp.json()
-        text = data["candidates"][0]["content"]["parts"][0]["text"]
-        usage = data.get("usageMetadata") or {}
-        return text, {
-            "prompt_tokens": int(usage.get("promptTokenCount", 0)),
-            "completion_tokens": int(usage.get("candidatesTokenCount", 0)),
-        }
+        if vendor.protocol == "gemini":
+            url = f"{vendor.base_url.rstrip('/')}/models/{model}:generateContent?key={api_key}"
+            body = {
+                "contents": [{"parts": [{"text": prompt}]}],
+                "generationConfig": {"temperature": 0.1, "responseMimeType": "application/json"},
+            }
+            with httpx.Client(timeout=timeout) as client:
+                resp = client.post(url, headers=headers, json=body)
+                resp.raise_for_status()
+                data = resp.json()
+            text = data["candidates"][0]["content"]["parts"][0]["text"]
+            usage = data.get("usageMetadata") or {}
+            return text, {
+                "prompt_tokens": int(usage.get("promptTokenCount", 0)),
+                "completion_tokens": int(usage.get("candidatesTokenCount", 0)),
+            }
+    except httpx.HTTPStatusError as exc:
+        detail = _sanitize_error_text(exc.response.text, api_key)
+        raise RuntimeError(
+            f"HTTP {exc.response.status_code} from {vendor.base_url} (model={model}): {detail}"
+        ) from exc
+    except httpx.HTTPError as exc:
+        raise RuntimeError(
+            f"Network error calling {vendor.base_url} (model={model}): {_sanitize_error_text(str(exc), api_key)}"
+        ) from exc
 
     raise ValueError(f"Unsupported protocol: {vendor.protocol}")
 
@@ -516,17 +572,10 @@ def propose_patches(
     if prov in ("physics-guided", "physics", "local", "deterministic"):
         return _propose_physics_guided(graph, spec, sim_result, sensitivities)
 
-    if prov not in VENDOR_REGISTRY:
-        raise ValueError(
-            f"Unknown provider '{provider}'. Supported: physics-guided, {', '.join(VENDOR_REGISTRY)}"
-        )
-
-    vendor = VENDOR_REGISTRY[prov]
-    chosen_model = model or vendor.default_model
-    api_key = os.environ.get(vendor.api_key_env, "")
+    vendor, chosen_model, api_key = resolve_effective_vendor(prov, model)
     if prov != "ollama" and not api_key:
         raise RuntimeError(
-            f"Provider '{prov}' requires environment variable {vendor.api_key_env} to be set."
+            f"Provider '{prov}' requires environment variable {vendor.api_key_env} or SPICELOOP_API_KEY."
         )
 
     prompt = _build_prompt(graph, spec, sim_result, sensitivities)

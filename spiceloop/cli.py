@@ -49,7 +49,8 @@ def _write_outputs(report, report_path: str | None, json_path: str | None) -> No
 
 
 def _cmd_analyze(args: argparse.Namespace) -> int:
-    rep = run_analyze(args.project, args.spec, allow_fallback=not args.no_fallback)
+    allow_fb = bool(args.allow_fallback and not args.no_fallback)
+    rep = run_analyze(args.project, args.spec, allow_fallback=allow_fb)
     _write_outputs(rep, args.report, args.json)
     print(
         json.dumps(
@@ -70,6 +71,7 @@ def _cmd_analyze(args: argparse.Namespace) -> int:
 
 
 def _cmd_heal(args: argparse.Namespace) -> int:
+    allow_fb = bool(args.allow_fallback and not args.no_fallback)
     rep = run_heal_loop(
         project_path=args.project,
         spec_path=args.spec,
@@ -80,7 +82,7 @@ def _cmd_heal(args: argparse.Namespace) -> int:
         in_place=args.in_place,
         use_cli_drc=args.cli_drc,
         validate_format=not args.no_format_validate,
-        allow_fallback=not args.no_fallback,
+        allow_fallback=allow_fb,
     )
     _write_outputs(rep, args.report, args.json)
     base_status = "PASS" if (rep.baseline and rep.baseline.all_passed) else ("FAIL" if rep.baseline else rep.status)
@@ -110,11 +112,21 @@ def _cmd_heal(args: argparse.Namespace) -> int:
 
 def _cmd_benchmark(args: argparse.Namespace) -> int:
     providers = [p.strip() for p in args.providers.split(",") if p.strip()]
+    case_ids = [c.strip() for c in args.case_ids.split(",") if c.strip()] if args.case_ids else None
+    model_map: dict[str, str] = {}
+    if args.model_map:
+        for pair in args.model_map.split(","):
+            if "=" in pair:
+                k, v = pair.split("=", 1)
+                model_map[k.strip().lower()] = v.strip()
     recs = run_benchmark(
         cases_dir=args.cases,
         providers=providers,
         out_dir=args.out_dir,
+        model_overrides=model_map or None,
+        case_ids=case_ids,
         max_iters=args.max_iters,
+        allow_fallback=args.allow_fallback,
     )
     print(f"Benchmark finished: {len(recs)} runs saved to {args.out_dir}")
     return 0
@@ -147,7 +159,8 @@ def main(argv: list[str] | None = None) -> int:
     p_an.add_argument("--spec", required=True, help="Path to spec.yaml")
     p_an.add_argument("--report", help="Output HTML report path")
     p_an.add_argument("--json", help="Output JSON report path")
-    p_an.add_argument("--no-fallback", action="store_true", help="Fail if ngspice binary is missing")
+    p_an.add_argument("--allow-fallback", action="store_true", help="Allow linear NumPy MNA fallback if ngspice is missing")
+    p_an.add_argument("--no-fallback", action="store_true", help="Disallow fallback (default; kept for compatibility)")
     p_an.set_defaults(func=_cmd_analyze)
 
     p_he = sub.add_parser("heal", help="Run closed-loop self-healing on an .eprj3 project")
@@ -160,15 +173,19 @@ def main(argv: list[str] | None = None) -> int:
     p_he.add_argument("--in-place", action="store_true", help="Mutate source project in place")
     p_he.add_argument("--cli-drc", action="store_true", help="Also run live headless lceda-pro SCH_Drc check")
     p_he.add_argument("--no-format-validate", action="store_true", help="Skip lceda-pro format validate gate")
-    p_he.add_argument("--no-fallback", action="store_true", help="Fail if ngspice binary is missing")
+    p_he.add_argument("--allow-fallback", action="store_true", help="Allow linear NumPy MNA fallback if ngspice is missing")
+    p_he.add_argument("--no-fallback", action="store_true", help="Disallow fallback (default; kept for compatibility)")
     p_he.add_argument("--report", help="Output HTML report path")
     p_he.add_argument("--json", help="Output JSON trace path")
     p_he.set_defaults(func=_cmd_heal)
 
     p_bm = sub.add_parser("benchmark", help="Run the same test suite across one or more providers")
     p_bm.add_argument("--cases", default="examples", help="Directory containing case folders")
+    p_bm.add_argument("--case-ids", help="Optional comma-separated subset of case folder names")
     p_bm.add_argument("--providers", default="physics-guided", help="Comma-separated provider list")
+    p_bm.add_argument("--model-map", help="Optional comma-separated overrides, e.g. openai=gpt-5.5,deepseek=deepseek-chat")
     p_bm.add_argument("--out-dir", default="outputs/benchmark", help="Output directory")
+    p_bm.add_argument("--allow-fallback", action="store_true", help="Allow linear NumPy MNA fallback if ngspice is missing")
     p_bm.add_argument("--max-iters", type=int, default=5)
     p_bm.set_defaults(func=_cmd_benchmark)
 
