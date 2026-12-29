@@ -14,6 +14,7 @@ from spiceloop.eda.detector import detect_eda
 from spiceloop.mcp_server import serve_stdio
 from spiceloop.report.html_report import render_html_report
 from spiceloop.spice.ngspice_runner import find_ngspice, get_ngspice_version
+from spiceloop.web.server import serve_ui
 
 
 def _cmd_doctor(_args: argparse.Namespace) -> int:
@@ -123,6 +124,10 @@ def _cmd_mcp(_args: argparse.Namespace) -> int:
     return serve_stdio()
 
 
+def _cmd_ui(args: argparse.Namespace) -> int:
+    return serve_ui(host=args.host, port=args.port, open_browser=not args.no_browser)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="spiceloop",
@@ -169,6 +174,12 @@ def main(argv: list[str] | None = None) -> int:
 
     p_mcp = sub.add_parser("mcp", help="Start stdio JSON-RPC 2.0 MCP server")
     p_mcp.set_defaults(func=_cmd_mcp)
+
+    p_ui = sub.add_parser("ui", help="Start zero-dependency local Web dashboard")
+    p_ui.add_argument("--host", default="127.0.0.1", help="Bind host (default 127.0.0.1)")
+    p_ui.add_argument("--port", type=int, default=8765, help="Bind port (default 8765)")
+    p_ui.add_argument("--no-browser", action="store_true", help="Do not auto-open browser")
+    p_ui.set_defaults(func=_cmd_ui)
 
     args = parser.parse_args(argv)
     return int(args.func(args))
