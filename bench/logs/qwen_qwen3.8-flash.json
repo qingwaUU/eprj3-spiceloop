@@ -1,0 +1,228 @@
+[
+  {
+    "provider": "qwen",
+    "model": "qwen3.8-flash",
+    "endpoint": "https://poloai.top/v1",
+    "case_name": "case1_voltage_divider_overload",
+    "status": "PASS",
+    "baseline_passed": false,
+    "final_passed": true,
+    "iterations": 1,
+    "engine": "ngspice",
+    "format_validate_ok": true,
+    "total_duration_ms": 60311,
+    "tokens": {
+      "prompt_tokens": 618,
+      "completion_tokens": 4747
+    },
+    "applied_patches": [
+      "R1: 100 -> 24k",
+      "R2: 39 -> 9.1k"
+    ],
+    "final_metrics": [
+      {
+        "requirement_id": "vout_accuracy",
+        "metric": "v(V_OUT)",
+        "analysis": "op",
+        "measured": 3.299094,
+        "unit": "V",
+        "target": 3.3,
+        "min_allowed": 3.2009999999999996,
+        "max_allowed": 3.399,
+        "passed": true,
+        "detail": "OK"
+      },
+      {
+        "requirement_id": "r1_power",
+        "metric": "p(R1)",
+        "analysis": "op",
+        "measured": 0.0031544068842015,
+        "unit": "W",
+        "target": null,
+        "min_allowed": null,
+        "max_allowed": 0.07,
+        "passed": true,
+        "detail": "OK"
+      },
+      {
+        "requirement_id": "r2_power",
+        "metric": "p(R2)",
+        "analysis": "op",
+        "measured": 0.0011960462880039563,
+        "unit": "W",
+        "target": null,
+        "min_allowed": null,
+        "max_allowed": 0.07,
+        "passed": true,
+        "detail": "OK"
+      },
+      {
+        "requirement_id": "mc_yield",
+        "metric": "mc_yield_pct",
+        "analysis": "monte_carlo",
+        "measured": 100.0,
+        "unit": "%",
+        "target": null,
+        "min_allowed": 95.0,
+        "max_allowed": null,
+        "passed": true,
+        "detail": "OK"
+      }
+    ],
+    "io_trace": [
+      {
+        "iteration": 1,
+        "root_cause": "阻值小致功耗超标且分压偏高",
+        "patches": [
+          {
+            "designator": "R1",
+            "old_value": "100",
+            "new_value": "24k",
+            "attribute_key": "Value",
+            "reason": "增大阻值降功耗",
+            "source_file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_qwen_08ui9zlo/case1_voltage_divider_overload/case1_divider.eprj3/schematics/P1.esch2"
+          },
+          {
+            "designator": "R2",
+            "old_value": "39",
+            "new_value": "9.1k",
+            "attribute_key": "Value",
+            "reason": "匹配3.3V分压",
+            "source_file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_qwen_08ui9zlo/case1_voltage_divider_overload/case1_divider.eprj3/schematics/P1.esch2"
+          }
+        ],
+        "llm_raw_response": "{\"root_cause\":\"阻值小致功耗超标且分压偏高\",\"patches\":[{\"designator\":\"R1\",\"new_value\":\"24k\",\"reason\":\"增大阻值降功耗\"},{\"designator\":\"R2\",\"new_value\":\"9.1k\",\"reason\":\"匹配3.3V分压\"}]}",
+        "format_validations": [
+          {
+            "ok": true,
+            "file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_qwen_08ui9zlo/case1_voltage_divider_overload/case1_divider.eprj3/schematics/P1.esch2",
+            "errors": 0,
+            "warnings": 0
+          }
+        ],
+        "latency_ms": 51558,
+        "tokens": {
+          "prompt_tokens": 618,
+          "completion_tokens": 4747
+        }
+      }
+    ],
+    "error": ""
+  },
+  {
+    "provider": "qwen",
+    "model": "qwen3.8-flash",
+    "endpoint": "https://poloai.top/v1",
+    "case_name": "case2_rc_lowpass_filter",
+    "status": "PASS",
+    "baseline_passed": false,
+    "final_passed": true,
+    "iterations": 1,
+    "engine": "ngspice",
+    "format_validate_ok": true,
+    "total_duration_ms": 30546,
+    "tokens": {
+      "prompt_tokens": 451,
+      "completion_tokens": 945
+    },
+    "applied_patches": [
+      "R1: 10k -> 1.6k"
+    ],
+    "final_metrics": [
+      {
+        "requirement_id": "fc_target",
+        "metric": "fc_hz(V_OUT)",
+        "analysis": "ac",
+        "measured": 994.5851497615404,
+        "unit": "Hz",
+        "target": 1000.0,
+        "min_allowed": 950.0,
+        "max_allowed": 1050.0,
+        "passed": true,
+        "detail": "OK"
+      },
+      {
+        "requirement_id": "mc_yield",
+        "metric": "mc_yield_pct",
+        "analysis": "monte_carlo",
+        "measured": 100.0,
+        "unit": "%",
+        "target": null,
+        "min_allowed": 90.0,
+        "max_allowed": null,
+        "passed": true,
+        "detail": "OK"
+      }
+    ],
+    "io_trace": [
+      {
+        "iteration": 1,
+        "root_cause": "R1阻值偏大致fc过低",
+        "patches": [
+          {
+            "designator": "R1",
+            "old_value": "10k",
+            "new_value": "1.6k",
+            "attribute_key": "Value",
+            "reason": "E24最接近1.59k，fc约995Hz，居中提高MC",
+            "source_file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_qwen_46iu3j8j/case2_rc_lowpass_filter/case2_rc_lpf.eprj3/schematics/P1.esch2"
+          }
+        ],
+        "llm_raw_response": "{\"root_cause\":\"R1阻值偏大致fc过低\",\"patches\":[{\"designator\":\"R1\",\"new_value\":\"1.6k\",\"reason\":\"E24最接近1.59k，fc约995Hz，居中提高MC\"}]}",
+        "format_validations": [
+          {
+            "ok": true,
+            "file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_qwen_46iu3j8j/case2_rc_lowpass_filter/case2_rc_lpf.eprj3/schematics/P1.esch2",
+            "errors": 0,
+            "warnings": 0
+          }
+        ],
+        "latency_ms": 18123,
+        "tokens": {
+          "prompt_tokens": 451,
+          "completion_tokens": 945
+        }
+      }
+    ],
+    "error": ""
+  },
+  {
+    "provider": "qwen",
+    "model": "qwen3.8-flash",
+    "endpoint": "https://poloai.top/v1",
+    "case_name": "case3_led_mosfet_driver",
+    "status": "ERROR",
+    "baseline_passed": false,
+    "final_passed": false,
+    "iterations": 0,
+    "engine": "",
+    "format_validate_ok": null,
+    "total_duration_ms": 0,
+    "tokens": {},
+    "applied_patches": [],
+    "final_metrics": [],
+    "io_trace": [],
+    "error": "Network error calling https://poloai.top/v1 (model=qwen3.8-flash): The read operation timed out"
+  },
+  {
+    "provider": "qwen",
+    "model": "qwen3.8-flash",
+    "endpoint": "https://poloai.top/v1",
+    "case_name": "case4_missing_gnd_exception",
+    "status": "STATIC_ERROR",
+    "baseline_passed": false,
+    "final_passed": false,
+    "iterations": 0,
+    "engine": "",
+    "format_validate_ok": null,
+    "total_duration_ms": 15,
+    "tokens": {
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    },
+    "applied_patches": [],
+    "final_metrics": [],
+    "io_trace": [],
+    "error": ""
+  }
+]

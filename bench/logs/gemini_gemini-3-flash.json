@@ -1,0 +1,136 @@
+[
+  {
+    "provider": "gemini",
+    "model": "gemini-3-flash",
+    "endpoint": "https://poloai.top/v1",
+    "case_name": "case1_voltage_divider_overload",
+    "status": "ERROR",
+    "baseline_passed": false,
+    "final_passed": false,
+    "iterations": 0,
+    "engine": "",
+    "format_validate_ok": null,
+    "total_duration_ms": 0,
+    "tokens": {},
+    "applied_patches": [],
+    "final_metrics": [],
+    "io_trace": [],
+    "error": "Network error calling https://poloai.top/v1 (model=gemini-3-flash): The read operation timed out"
+  },
+  {
+    "provider": "gemini",
+    "model": "gemini-3-flash",
+    "endpoint": "https://poloai.top/v1",
+    "case_name": "case2_rc_lowpass_filter",
+    "status": "ERROR",
+    "baseline_passed": false,
+    "final_passed": false,
+    "iterations": 0,
+    "engine": "",
+    "format_validate_ok": null,
+    "total_duration_ms": 0,
+    "tokens": {},
+    "applied_patches": [],
+    "final_metrics": [],
+    "io_trace": [],
+    "error": "Network error calling https://poloai.top/v1 (model=gemini-3-flash): The read operation timed out"
+  },
+  {
+    "provider": "gemini",
+    "model": "gemini-3-flash",
+    "endpoint": "https://poloai.top/v1",
+    "case_name": "case3_led_mosfet_driver",
+    "status": "PASS",
+    "baseline_passed": false,
+    "final_passed": true,
+    "iterations": 1,
+    "engine": "ngspice",
+    "format_validate_ok": true,
+    "total_duration_ms": 77917,
+    "tokens": {
+      "prompt_tokens": 553,
+      "completion_tokens": 1657
+    },
+    "applied_patches": [
+      "R1: 33 -> 240"
+    ],
+    "final_metrics": [
+      {
+        "requirement_id": "led_current",
+        "metric": "i(LED1)",
+        "analysis": "op",
+        "measured": 0.012448641666666668,
+        "unit": "A",
+        "target": 0.011,
+        "min_allowed": 0.008,
+        "max_allowed": 0.015,
+        "passed": true,
+        "detail": "OK"
+      },
+      {
+        "requirement_id": "r1_power",
+        "metric": "p(R1)",
+        "analysis": "op",
+        "measured": 0.03719248304281667,
+        "unit": "W",
+        "target": null,
+        "min_allowed": null,
+        "max_allowed": 0.07,
+        "passed": true,
+        "detail": "OK"
+      }
+    ],
+    "io_trace": [
+      {
+        "iteration": 1,
+        "root_cause": "R1阻值过小导致电流与功耗超标",
+        "patches": [
+          {
+            "designator": "R1",
+            "old_value": "33",
+            "new_value": "240",
+            "attribute_key": "Value",
+            "reason": "调整阻值以匹配11mA目标电流并满足降额",
+            "source_file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_gemini__qpr5p5w/case3_led_mosfet_driver/case3_led_mos.eprj3/schematics/P1.esch2"
+          }
+        ],
+        "llm_raw_response": "{\"root_cause\":\"R1阻值过小导致电流与功耗超标\",\"patches\":[{\"designator\":\"R1\",\"new_value\":\"240\",\"reason\":\"调整阻值以匹配11mA目标电流并满足降额\"}]}",
+        "format_validations": [
+          {
+            "ok": true,
+            "file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_gemini__qpr5p5w/case3_led_mosfet_driver/case3_led_mos.eprj3/schematics/P1.esch2",
+            "errors": 0,
+            "warnings": 0
+          }
+        ],
+        "latency_ms": 66199,
+        "tokens": {
+          "prompt_tokens": 553,
+          "completion_tokens": 1657
+        }
+      }
+    ],
+    "error": ""
+  },
+  {
+    "provider": "gemini",
+    "model": "gemini-3-flash",
+    "endpoint": "https://poloai.top/v1",
+    "case_name": "case4_missing_gnd_exception",
+    "status": "STATIC_ERROR",
+    "baseline_passed": false,
+    "final_passed": false,
+    "iterations": 0,
+    "engine": "",
+    "format_validate_ok": null,
+    "total_duration_ms": 15,
+    "tokens": {
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    },
+    "applied_patches": [],
+    "final_metrics": [],
+    "io_trace": [],
+    "error": ""
+  }
+]

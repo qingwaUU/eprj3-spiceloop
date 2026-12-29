@@ -1,0 +1,316 @@
+[
+  {
+    "provider": "physics-guided",
+    "model": "physics-guided-v1",
+    "endpoint": "local://physics-guided",
+    "case_name": "case1_voltage_divider_overload",
+    "status": "PASS",
+    "baseline_passed": false,
+    "final_passed": true,
+    "iterations": 1,
+    "engine": "ngspice",
+    "format_validate_ok": true,
+    "total_duration_ms": 7907,
+    "tokens": {
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    },
+    "applied_patches": [
+      "R1: 100 -> 24k",
+      "R2: 39 -> 9.1k"
+    ],
+    "final_metrics": [
+      {
+        "requirement_id": "vout_accuracy",
+        "metric": "v(V_OUT)",
+        "analysis": "op",
+        "measured": 3.299094,
+        "unit": "V",
+        "target": 3.3,
+        "min_allowed": 3.2009999999999996,
+        "max_allowed": 3.399,
+        "passed": true,
+        "detail": "OK"
+      },
+      {
+        "requirement_id": "r1_power",
+        "metric": "p(R1)",
+        "analysis": "op",
+        "measured": 0.0031544068842015,
+        "unit": "W",
+        "target": null,
+        "min_allowed": null,
+        "max_allowed": 0.07,
+        "passed": true,
+        "detail": "OK"
+      },
+      {
+        "requirement_id": "r2_power",
+        "metric": "p(R2)",
+        "analysis": "op",
+        "measured": 0.0011960462880039563,
+        "unit": "W",
+        "target": null,
+        "min_allowed": null,
+        "max_allowed": 0.07,
+        "passed": true,
+        "detail": "OK"
+      },
+      {
+        "requirement_id": "mc_yield",
+        "metric": "mc_yield_pct",
+        "analysis": "monte_carlo",
+        "measured": 100.0,
+        "unit": "%",
+        "target": null,
+        "min_allowed": 95.0,
+        "max_allowed": null,
+        "passed": true,
+        "detail": "OK"
+      }
+    ],
+    "io_trace": [
+      {
+        "iteration": 1,
+        "root_cause": "检测到电阻过功率（最高利用率为 1065%）且输出电压实测 3.367V 偏离目标 3.300V；搜索最优 E24 分压组合居中对齐（预测 3.299V，误差 0.03%）。",
+        "patches": [
+          {
+            "designator": "R1",
+            "old_value": "100",
+            "new_value": "24k",
+            "attribute_key": "Value",
+            "reason": "抬升阻值降低 0603 封装功耗并优化分压中心度。",
+            "source_file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_physics-guided_nlcfku_v/case1_voltage_divider_overload/case1_divider.eprj3/schematics/P1.esch2"
+          },
+          {
+            "designator": "R2",
+            "old_value": "39",
+            "new_value": "9.1k",
+            "attribute_key": "Value",
+            "reason": "匹配目标分压比 V_OUT=3.30V（预测 3.299V），提升蒙特卡洛良率。",
+            "source_file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_physics-guided_nlcfku_v/case1_voltage_divider_overload/case1_divider.eprj3/schematics/P1.esch2"
+          }
+        ],
+        "llm_raw_response": "",
+        "format_validations": [
+          {
+            "ok": true,
+            "file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_physics-guided_nlcfku_v/case1_voltage_divider_overload/case1_divider.eprj3/schematics/P1.esch2",
+            "errors": 0,
+            "warnings": 0
+          }
+        ],
+        "latency_ms": 0,
+        "tokens": {
+          "prompt_tokens": 0,
+          "completion_tokens": 0
+        }
+      }
+    ],
+    "error": ""
+  },
+  {
+    "provider": "physics-guided",
+    "model": "physics-guided-v1",
+    "endpoint": "local://physics-guided",
+    "case_name": "case2_rc_lowpass_filter",
+    "status": "PASS",
+    "baseline_passed": false,
+    "final_passed": true,
+    "iterations": 1,
+    "engine": "ngspice",
+    "format_validate_ok": true,
+    "total_duration_ms": 12212,
+    "tokens": {
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    },
+    "applied_patches": [
+      "R1: 10k -> 1.6k"
+    ],
+    "final_metrics": [
+      {
+        "requirement_id": "fc_target",
+        "metric": "fc_hz(V_OUT)",
+        "analysis": "ac",
+        "measured": 994.5851497615404,
+        "unit": "Hz",
+        "target": 1000.0,
+        "min_allowed": 950.0,
+        "max_allowed": 1050.0,
+        "passed": true,
+        "detail": "OK"
+      },
+      {
+        "requirement_id": "mc_yield",
+        "metric": "mc_yield_pct",
+        "analysis": "monte_carlo",
+        "measured": 100.0,
+        "unit": "%",
+        "target": null,
+        "min_allowed": 90.0,
+        "max_allowed": null,
+        "passed": true,
+        "detail": "OK"
+      }
+    ],
+    "io_trace": [
+      {
+        "iteration": 1,
+        "root_cause": "截止频率偏差：实测 159.7Hz vs 目标 1000.0Hz，按反比灵敏度调整 R1。",
+        "patches": [
+          {
+            "designator": "R1",
+            "old_value": "10k",
+            "new_value": "1.6k",
+            "attribute_key": "Value",
+            "reason": "根据 fc ∝ 1/(R·C)，将 R1 从 10k 调整至目标截止频率附近的标准值。",
+            "source_file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_physics-guided_55wqg93r/case2_rc_lowpass_filter/case2_rc_lpf.eprj3/schematics/P1.esch2"
+          }
+        ],
+        "llm_raw_response": "",
+        "format_validations": [
+          {
+            "ok": true,
+            "file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_physics-guided_55wqg93r/case2_rc_lowpass_filter/case2_rc_lpf.eprj3/schematics/P1.esch2",
+            "errors": 0,
+            "warnings": 0
+          }
+        ],
+        "latency_ms": 0,
+        "tokens": {
+          "prompt_tokens": 0,
+          "completion_tokens": 0
+        }
+      }
+    ],
+    "error": ""
+  },
+  {
+    "provider": "physics-guided",
+    "model": "physics-guided-v1",
+    "endpoint": "local://physics-guided",
+    "case_name": "case3_led_mosfet_driver",
+    "status": "PASS",
+    "baseline_passed": false,
+    "final_passed": true,
+    "iterations": 2,
+    "engine": "ngspice",
+    "format_validate_ok": true,
+    "total_duration_ms": 17709,
+    "tokens": {
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    },
+    "applied_patches": [
+      "R1: 33 -> 130",
+      "R1: 130 -> 270"
+    ],
+    "final_metrics": [
+      {
+        "requirement_id": "led_current",
+        "metric": "i(LED1)",
+        "analysis": "op",
+        "measured": 0.01110101111111111,
+        "unit": "A",
+        "target": 0.011,
+        "min_allowed": 0.008,
+        "max_allowed": 0.015,
+        "passed": true,
+        "detail": "OK"
+      },
+      {
+        "requirement_id": "r1_power",
+        "metric": "p(R1)",
+        "analysis": "op",
+        "measured": 0.03327276087603333,
+        "unit": "W",
+        "target": null,
+        "min_allowed": null,
+        "max_allowed": 0.07,
+        "passed": true,
+        "detail": "OK"
+      }
+    ],
+    "io_trace": [
+      {
+        "iteration": 1,
+        "root_cause": "R1 功耗 218.8mW 超出降额上限。",
+        "patches": [
+          {
+            "designator": "R1",
+            "old_value": "33",
+            "new_value": "130",
+            "attribute_key": "Value",
+            "reason": "增大限流电阻以满足封装降额功率要求。",
+            "source_file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_physics-guided_e2pfdaxx/case3_led_mosfet_driver/case3_led_mos.eprj3/schematics/P1.esch2"
+          }
+        ],
+        "llm_raw_response": "",
+        "format_validations": [
+          {
+            "ok": true,
+            "file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_physics-guided_e2pfdaxx/case3_led_mosfet_driver/case3_led_mos.eprj3/schematics/P1.esch2",
+            "errors": 0,
+            "warnings": 0
+          }
+        ],
+        "latency_ms": 0,
+        "tokens": {
+          "prompt_tokens": 0,
+          "completion_tokens": 0
+        }
+      },
+      {
+        "iteration": 2,
+        "root_cause": "支路电流越限：实测 22.53mA，目标约 11.00mA，调整限流电阻 R1。",
+        "patches": [
+          {
+            "designator": "R1",
+            "old_value": "130",
+            "new_value": "270",
+            "attribute_key": "Value",
+            "reason": "将回路电流收敛至目标 11.0mA（并满足 0603 热降额）。",
+            "source_file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_physics-guided_e2pfdaxx/case3_led_mosfet_driver/case3_led_mos.eprj3/schematics/P1.esch2"
+          }
+        ],
+        "llm_raw_response": "",
+        "format_validations": [
+          {
+            "ok": true,
+            "file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_physics-guided_e2pfdaxx/case3_led_mosfet_driver/case3_led_mos.eprj3/schematics/P1.esch2",
+            "errors": 0,
+            "warnings": 0
+          }
+        ],
+        "latency_ms": 0,
+        "tokens": {
+          "prompt_tokens": 0,
+          "completion_tokens": 0
+        }
+      }
+    ],
+    "error": ""
+  },
+  {
+    "provider": "physics-guided",
+    "model": "physics-guided-v1",
+    "endpoint": "local://physics-guided",
+    "case_name": "case4_missing_gnd_exception",
+    "status": "STATIC_ERROR",
+    "baseline_passed": false,
+    "final_passed": false,
+    "iterations": 0,
+    "engine": "",
+    "format_validate_ok": null,
+    "total_duration_ms": 15,
+    "tokens": {
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    },
+    "applied_patches": [],
+    "final_metrics": [],
+    "io_trace": [],
+    "error": ""
+  }
+]

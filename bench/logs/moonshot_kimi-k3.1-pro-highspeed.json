@@ -1,0 +1,325 @@
+[
+  {
+    "provider": "moonshot",
+    "model": "kimi-k3.1-pro-highspeed",
+    "endpoint": "https://www.cctq.ai/v1",
+    "case_name": "case1_voltage_divider_overload",
+    "status": "PASS",
+    "baseline_passed": false,
+    "final_passed": true,
+    "iterations": 2,
+    "engine": "ngspice",
+    "format_validate_ok": true,
+    "total_duration_ms": 108671,
+    "tokens": {
+      "prompt_tokens": 1101,
+      "completion_tokens": 13005
+    },
+    "applied_patches": [
+      "R1: 100 -> 9.1k",
+      "R2: 39 -> 3.6k",
+      "R1: 9.1k -> 24k",
+      "R2: 3.6k -> 9.1k"
+    ],
+    "final_metrics": [
+      {
+        "requirement_id": "vout_accuracy",
+        "metric": "v(V_OUT)",
+        "analysis": "op",
+        "measured": 3.299094,
+        "unit": "V",
+        "target": 3.3,
+        "min_allowed": 3.2009999999999996,
+        "max_allowed": 3.399,
+        "passed": true,
+        "detail": "OK"
+      },
+      {
+        "requirement_id": "r1_power",
+        "metric": "p(R1)",
+        "analysis": "op",
+        "measured": 0.0031544068842015,
+        "unit": "W",
+        "target": null,
+        "min_allowed": null,
+        "max_allowed": 0.07,
+        "passed": true,
+        "detail": "OK"
+      },
+      {
+        "requirement_id": "r2_power",
+        "metric": "p(R2)",
+        "analysis": "op",
+        "measured": 0.0011960462880039563,
+        "unit": "W",
+        "target": null,
+        "min_allowed": null,
+        "max_allowed": 0.07,
+        "passed": true,
+        "detail": "OK"
+      },
+      {
+        "requirement_id": "mc_yield",
+        "metric": "mc_yield_pct",
+        "analysis": "monte_carlo",
+        "measured": 100.0,
+        "unit": "%",
+        "target": null,
+        "min_allowed": 95.0,
+        "max_allowed": null,
+        "passed": true,
+        "detail": "OK"
+      }
+    ],
+    "io_trace": [
+      {
+        "iteration": 1,
+        "root_cause": "原阻值过低，分压比偏离目标中心",
+        "patches": [
+          {
+            "designator": "R1",
+            "old_value": "100",
+            "new_value": "9.1k",
+            "attribute_key": "Value",
+            "reason": "增大阻值降功耗并校准分压比",
+            "source_file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_moonshot_2_0dn1er/case1_voltage_divider_overload/case1_divider.eprj3/schematics/P1.esch2"
+          },
+          {
+            "designator": "R2",
+            "old_value": "39",
+            "new_value": "3.6k",
+            "attribute_key": "Value",
+            "reason": "配合R1将输出居中并留足裕量",
+            "source_file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_moonshot_2_0dn1er/case1_voltage_divider_overload/case1_divider.eprj3/schematics/P1.esch2"
+          }
+        ],
+        "llm_raw_response": "{\"root_cause\":\"原阻值过低，分压比偏离目标中心\",\"patches\":[{\"designator\":\"R1\",\"new_value\":\"9.1k\",\"reason\":\"增大阻值降功耗并校准分压比\"},{\"designator\":\"R2\",\"new_value\":\"3.6k\",\"reason\":\"配合R1将输出居中并留足裕量\"}]}",
+        "format_validations": [
+          {
+            "ok": true,
+            "file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_moonshot_2_0dn1er/case1_voltage_divider_overload/case1_divider.eprj3/schematics/P1.esch2",
+            "errors": 0,
+            "warnings": 0
+          }
+        ],
+        "latency_ms": 65908,
+        "tokens": {
+          "prompt_tokens": 582,
+          "completion_tokens": 9342
+        }
+      },
+      {
+        "iteration": 2,
+        "root_cause": "分压比失调，输出偏高致MC良率不足",
+        "patches": [
+          {
+            "designator": "R1",
+            "old_value": "9.1k",
+            "new_value": "24k",
+            "attribute_key": "Value",
+            "reason": "配合9.1k将输出居中至3.299V，功耗达标",
+            "source_file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_moonshot_2_0dn1er/case1_voltage_divider_overload/case1_divider.eprj3/schematics/P1.esch2"
+          },
+          {
+            "designator": "R2",
+            "old_value": "3.6k",
+            "new_value": "9.1k",
+            "attribute_key": "Value",
+            "reason": "匹配24k精确分压，收紧MC分布提升良率",
+            "source_file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_moonshot_2_0dn1er/case1_voltage_divider_overload/case1_divider.eprj3/schematics/P1.esch2"
+          }
+        ],
+        "llm_raw_response": "{\"root_cause\":\"分压比失调，输出偏高致MC良率不足\",\"patches\":[{\"designator\":\"R1\",\"new_value\":\"24k\",\"reason\":\"配合9.1k将输出居中至3.299V，功耗达标\"},{\"designator\":\"R2\",\"new_value\":\"9.1k\",\"reason\":\"匹配24k精确分压，收紧MC分布提升良率\"}]}",
+        "format_validations": [
+          {
+            "ok": true,
+            "file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_moonshot_2_0dn1er/case1_voltage_divider_overload/case1_divider.eprj3/schematics/P1.esch2",
+            "errors": 0,
+            "warnings": 0
+          }
+        ],
+        "latency_ms": 31447,
+        "tokens": {
+          "prompt_tokens": 519,
+          "completion_tokens": 3663
+        }
+      }
+    ],
+    "error": ""
+  },
+  {
+    "provider": "moonshot",
+    "model": "kimi-k3.1-pro-highspeed",
+    "endpoint": "https://www.cctq.ai/v1",
+    "case_name": "case2_rc_lowpass_filter",
+    "status": "PASS",
+    "baseline_passed": false,
+    "final_passed": true,
+    "iterations": 1,
+    "engine": "ngspice",
+    "format_validate_ok": true,
+    "total_duration_ms": 20507,
+    "tokens": {
+      "prompt_tokens": 447,
+      "completion_tokens": 287
+    },
+    "applied_patches": [
+      "R1: 10k -> 1.6k"
+    ],
+    "final_metrics": [
+      {
+        "requirement_id": "fc_target",
+        "metric": "fc_hz(V_OUT)",
+        "analysis": "ac",
+        "measured": 994.5851497615404,
+        "unit": "Hz",
+        "target": 1000.0,
+        "min_allowed": 950.0,
+        "max_allowed": 1050.0,
+        "passed": true,
+        "detail": "OK"
+      },
+      {
+        "requirement_id": "mc_yield",
+        "metric": "mc_yield_pct",
+        "analysis": "monte_carlo",
+        "measured": 100.0,
+        "unit": "%",
+        "target": null,
+        "min_allowed": 90.0,
+        "max_allowed": null,
+        "passed": true,
+        "detail": "OK"
+      }
+    ],
+    "io_trace": [
+      {
+        "iteration": 1,
+        "root_cause": "R1阻值偏大，截止频率过低",
+        "patches": [
+          {
+            "designator": "R1",
+            "old_value": "10k",
+            "new_value": "1.6k",
+            "attribute_key": "Value",
+            "reason": "fc约998Hz，贴近目标中心以提升MC良率，功耗不超限",
+            "source_file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_moonshot_ib7609_7/case2_rc_lowpass_filter/case2_rc_lpf.eprj3/schematics/P1.esch2"
+          }
+        ],
+        "llm_raw_response": "{\"root_cause\":\"R1阻值偏大，截止频率过低\",\"patches\":[{\"designator\":\"R1\",\"new_value\":\"1.6k\",\"reason\":\"fc约998Hz，贴近目标中心以提升MC良率，功耗不超限\"}]}",
+        "format_validations": [
+          {
+            "ok": true,
+            "file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_moonshot_ib7609_7/case2_rc_lowpass_filter/case2_rc_lpf.eprj3/schematics/P1.esch2",
+            "errors": 0,
+            "warnings": 0
+          }
+        ],
+        "latency_ms": 9847,
+        "tokens": {
+          "prompt_tokens": 447,
+          "completion_tokens": 287
+        }
+      }
+    ],
+    "error": ""
+  },
+  {
+    "provider": "moonshot",
+    "model": "kimi-k3.1-pro-highspeed",
+    "endpoint": "https://www.cctq.ai/v1",
+    "case_name": "case3_led_mosfet_driver",
+    "status": "PASS",
+    "baseline_passed": false,
+    "final_passed": true,
+    "iterations": 1,
+    "engine": "ngspice",
+    "format_validate_ok": true,
+    "total_duration_ms": 38380,
+    "tokens": {
+      "prompt_tokens": 568,
+      "completion_tokens": 3114
+    },
+    "applied_patches": [
+      "R1: 33 -> 270"
+    ],
+    "final_metrics": [
+      {
+        "requirement_id": "led_current",
+        "metric": "i(LED1)",
+        "analysis": "op",
+        "measured": 0.01110101111111111,
+        "unit": "A",
+        "target": 0.011,
+        "min_allowed": 0.008,
+        "max_allowed": 0.015,
+        "passed": true,
+        "detail": "OK"
+      },
+      {
+        "requirement_id": "r1_power",
+        "metric": "p(R1)",
+        "analysis": "op",
+        "measured": 0.03327276087603333,
+        "unit": "W",
+        "target": null,
+        "min_allowed": null,
+        "max_allowed": 0.07,
+        "passed": true,
+        "detail": "OK"
+      }
+    ],
+    "io_trace": [
+      {
+        "iteration": 1,
+        "root_cause": "R1阻值过小，LED过流且功耗超限",
+        "patches": [
+          {
+            "designator": "R1",
+            "old_value": "33",
+            "new_value": "270",
+            "attribute_key": "Value",
+            "reason": "电流约11mA，功耗约35mW，满足降额并居中",
+            "source_file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_moonshot_oiqdd7f8/case3_led_mosfet_driver/case3_led_mos.eprj3/schematics/P1.esch2"
+          }
+        ],
+        "llm_raw_response": "{\"root_cause\":\"R1阻值过小，LED过流且功耗超限\",\"patches\":[{\"designator\":\"R1\",\"new_value\":\"270\",\"reason\":\"电流约11mA，功耗约35mW，满足降额并居中\"}]}",
+        "format_validations": [
+          {
+            "ok": true,
+            "file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_moonshot_oiqdd7f8/case3_led_mosfet_driver/case3_led_mos.eprj3/schematics/P1.esch2",
+            "errors": 0,
+            "warnings": 0
+          }
+        ],
+        "latency_ms": 29197,
+        "tokens": {
+          "prompt_tokens": 568,
+          "completion_tokens": 3114
+        }
+      }
+    ],
+    "error": ""
+  },
+  {
+    "provider": "moonshot",
+    "model": "kimi-k3.1-pro-highspeed",
+    "endpoint": "https://www.cctq.ai/v1",
+    "case_name": "case4_missing_gnd_exception",
+    "status": "STATIC_ERROR",
+    "baseline_passed": false,
+    "final_passed": false,
+    "iterations": 0,
+    "engine": "",
+    "format_validate_ok": null,
+    "total_duration_ms": 6,
+    "tokens": {
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    },
+    "applied_patches": [],
+    "final_metrics": [],
+    "io_trace": [],
+    "error": ""
+  }
+]

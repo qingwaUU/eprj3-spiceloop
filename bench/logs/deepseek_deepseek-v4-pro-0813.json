@@ -1,0 +1,195 @@
+[
+  {
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro-0813",
+    "endpoint": "https://poloai.top/v1",
+    "case_name": "case1_voltage_divider_overload",
+    "status": "ERROR",
+    "baseline_passed": false,
+    "final_passed": false,
+    "iterations": 0,
+    "engine": "",
+    "format_validate_ok": null,
+    "total_duration_ms": 0,
+    "tokens": {},
+    "applied_patches": [],
+    "final_metrics": [],
+    "io_trace": [],
+    "error": "Network error calling https://poloai.top/v1 (model=deepseek-v4-pro-0813): The read operation timed out"
+  },
+  {
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro-0813",
+    "endpoint": "https://poloai.top/v1",
+    "case_name": "case2_rc_lowpass_filter",
+    "status": "PASS",
+    "baseline_passed": false,
+    "final_passed": true,
+    "iterations": 1,
+    "engine": "ngspice",
+    "format_validate_ok": true,
+    "total_duration_ms": 70791,
+    "tokens": {
+      "prompt_tokens": 460,
+      "completion_tokens": 416
+    },
+    "applied_patches": [
+      "R1: 10k -> 1.6k"
+    ],
+    "final_metrics": [
+      {
+        "requirement_id": "fc_target",
+        "metric": "fc_hz(V_OUT)",
+        "analysis": "ac",
+        "measured": 994.5851497615404,
+        "unit": "Hz",
+        "target": 1000.0,
+        "min_allowed": 950.0,
+        "max_allowed": 1050.0,
+        "passed": true,
+        "detail": "OK"
+      },
+      {
+        "requirement_id": "mc_yield",
+        "metric": "mc_yield_pct",
+        "analysis": "monte_carlo",
+        "measured": 100.0,
+        "unit": "%",
+        "target": null,
+        "min_allowed": 90.0,
+        "max_allowed": null,
+        "passed": true,
+        "detail": "OK"
+      }
+    ],
+    "io_trace": [
+      {
+        "iteration": 1,
+        "root_cause": "R1偏大致截止频率仅160Hz",
+        "patches": [
+          {
+            "designator": "R1",
+            "old_value": "10k",
+            "new_value": "1.6k",
+            "attribute_key": "Value",
+            "reason": "减小R1使fc≈1kHz",
+            "source_file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_deepseek_e_iqira3/case2_rc_lowpass_filter/case2_rc_lpf.eprj3/schematics/P1.esch2"
+          }
+        ],
+        "llm_raw_response": "{\"root_cause\":\"R1偏大致截止频率仅160Hz\",\"patches\":[{\"designator\":\"R1\",\"new_value\":\"1.6k\",\"reason\":\"减小R1使fc≈1kHz\"}]}",
+        "format_validations": [
+          {
+            "ok": true,
+            "file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_deepseek_e_iqira3/case2_rc_lowpass_filter/case2_rc_lpf.eprj3/schematics/P1.esch2",
+            "errors": 0,
+            "warnings": 0
+          }
+        ],
+        "latency_ms": 58427,
+        "tokens": {
+          "prompt_tokens": 460,
+          "completion_tokens": 416
+        }
+      }
+    ],
+    "error": ""
+  },
+  {
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro-0813",
+    "endpoint": "https://poloai.top/v1",
+    "case_name": "case3_led_mosfet_driver",
+    "status": "PASS",
+    "baseline_passed": false,
+    "final_passed": true,
+    "iterations": 1,
+    "engine": "ngspice",
+    "format_validate_ok": true,
+    "total_duration_ms": 89868,
+    "tokens": {
+      "prompt_tokens": 587,
+      "completion_tokens": 2220
+    },
+    "applied_patches": [
+      "R1: 33 -> 330"
+    ],
+    "final_metrics": [
+      {
+        "requirement_id": "led_current",
+        "metric": "i(LED1)",
+        "analysis": "op",
+        "measured": 0.009129248484848486,
+        "unit": "A",
+        "target": 0.011,
+        "min_allowed": 0.008,
+        "max_allowed": 0.015,
+        "passed": true,
+        "detail": "OK"
+      },
+      {
+        "requirement_id": "r1_power",
+        "metric": "p(R1)",
+        "analysis": "op",
+        "measured": 0.02750324870637576,
+        "unit": "W",
+        "target": null,
+        "min_allowed": null,
+        "max_allowed": 0.07,
+        "passed": true,
+        "detail": "OK"
+      }
+    ],
+    "io_trace": [
+      {
+        "iteration": 1,
+        "root_cause": "R1阻值过小导致LED电流和功率超限",
+        "patches": [
+          {
+            "designator": "R1",
+            "old_value": "33",
+            "new_value": "330",
+            "attribute_key": "Value",
+            "reason": "增大R1将LED电流调至约11mA且R1功率降至0.037W",
+            "source_file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_deepseek_ymhz83ub/case3_led_mosfet_driver/case3_led_mos.eprj3/schematics/P1.esch2"
+          }
+        ],
+        "llm_raw_response": "{\"root_cause\":\"R1阻值过小导致LED电流和功率超限\",\"patches\":[{\"designator\":\"R1\",\"new_value\":\"330\",\"reason\":\"增大R1将LED电流调至约11mA且R1功率降至0.037W\"}]}",
+        "format_validations": [
+          {
+            "ok": true,
+            "file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_deepseek_ymhz83ub/case3_led_mosfet_driver/case3_led_mos.eprj3/schematics/P1.esch2",
+            "errors": 0,
+            "warnings": 0
+          }
+        ],
+        "latency_ms": 78065,
+        "tokens": {
+          "prompt_tokens": 587,
+          "completion_tokens": 2220
+        }
+      }
+    ],
+    "error": ""
+  },
+  {
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro-0813",
+    "endpoint": "https://poloai.top/v1",
+    "case_name": "case4_missing_gnd_exception",
+    "status": "STATIC_ERROR",
+    "baseline_passed": false,
+    "final_passed": false,
+    "iterations": 0,
+    "engine": "",
+    "format_validate_ok": null,
+    "total_duration_ms": 16,
+    "tokens": {
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    },
+    "applied_patches": [],
+    "final_metrics": [],
+    "io_trace": [],
+    "error": ""
+  }
+]

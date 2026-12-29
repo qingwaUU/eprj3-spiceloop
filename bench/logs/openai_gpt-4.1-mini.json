@@ -1,0 +1,345 @@
+[
+  {
+    "provider": "openai",
+    "model": "gpt-4.1-mini",
+    "endpoint": "https://poloai.top/v1",
+    "case_name": "case1_voltage_divider_overload",
+    "status": "FAIL",
+    "baseline_passed": false,
+    "final_passed": false,
+    "iterations": 2,
+    "engine": "ngspice",
+    "format_validate_ok": true,
+    "total_duration_ms": 26409,
+    "tokens": {
+      "prompt_tokens": 971,
+      "completion_tokens": 116
+    },
+    "applied_patches": [
+      "R1: 100 -> 1.6k",
+      "R2: 39 -> 270",
+      "R1: 1.6k -> 9.1k"
+    ],
+    "final_metrics": [
+      {
+        "requirement_id": "vout_accuracy",
+        "metric": "v(V_OUT)",
+        "analysis": "op",
+        "measured": 0.3457844,
+        "unit": "V",
+        "target": 3.3,
+        "min_allowed": 3.2009999999999996,
+        "max_allowed": 3.399,
+        "passed": false,
+        "detail": "Below min (0.3458 < 3.201 V)"
+      },
+      {
+        "requirement_id": "r1_power",
+        "metric": "p(R1)",
+        "analysis": "op",
+        "measured": 0.014925356181459713,
+        "unit": "W",
+        "target": null,
+        "min_allowed": null,
+        "max_allowed": 0.07,
+        "passed": true,
+        "detail": "OK"
+      },
+      {
+        "requirement_id": "r2_power",
+        "metric": "p(R2)",
+        "analysis": "op",
+        "measured": 0.0004428401899383703,
+        "unit": "W",
+        "target": null,
+        "min_allowed": null,
+        "max_allowed": 0.07,
+        "passed": true,
+        "detail": "OK"
+      },
+      {
+        "requirement_id": "mc_yield",
+        "metric": "mc_yield_pct",
+        "analysis": "monte_carlo",
+        "measured": 0.0,
+        "unit": "%",
+        "target": null,
+        "min_allowed": 95.0,
+        "max_allowed": null,
+        "passed": false,
+        "detail": "Below min (0 < 95 %)"
+      }
+    ],
+    "io_trace": [
+      {
+        "iteration": 1,
+        "root_cause": "R1,R2功率超限",
+        "patches": [
+          {
+            "designator": "R1",
+            "old_value": "100",
+            "new_value": "1.6k",
+            "attribute_key": "Value",
+            "reason": "降R1功率至70%限",
+            "source_file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_openai_ykmfpife/case1_voltage_divider_overload/case1_divider.eprj3/schematics/P1.esch2"
+          },
+          {
+            "designator": "R2",
+            "old_value": "39",
+            "new_value": "270",
+            "attribute_key": "Value",
+            "reason": "降R2功率至70%限",
+            "source_file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_openai_ykmfpife/case1_voltage_divider_overload/case1_divider.eprj3/schematics/P1.esch2"
+          }
+        ],
+        "llm_raw_response": "{\"root_cause\":\"R1,R2功率超限\",\"patches\":[{\"designator\":\"R1\",\"new_value\":\"1.6k\",\"reason\":\"降R1功率至70%限\"},{\"designator\":\"R2\",\"new_value\":\"270\",\"reason\":\"降R2功率至70%限\"}]}",
+        "format_validations": [
+          {
+            "ok": true,
+            "file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_openai_ykmfpife/case1_voltage_divider_overload/case1_divider.eprj3/schematics/P1.esch2",
+            "errors": 0,
+            "warnings": 0
+          }
+        ],
+        "latency_ms": 8137,
+        "tokens": {
+          "prompt_tokens": 523,
+          "completion_tokens": 68
+        }
+      },
+      {
+        "iteration": 2,
+        "root_cause": "R1 too low, shifts output low",
+        "patches": [
+          {
+            "designator": "R1",
+            "old_value": "1.6k",
+            "new_value": "9.1k",
+            "attribute_key": "Value",
+            "reason": "raise R1 to center output near 3.3V",
+            "source_file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_openai_ykmfpife/case1_voltage_divider_overload/case1_divider.eprj3/schematics/P1.esch2"
+          }
+        ],
+        "llm_raw_response": "{\"root_cause\":\"R1 too low, shifts output low\",\"patches\":[{\"designator\":\"R1\",\"new_value\":\"9.1k\",\"reason\":\"raise R1 to center output near 3.3V\"}]}",
+        "format_validations": [
+          {
+            "ok": true,
+            "file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_openai_ykmfpife/case1_voltage_divider_overload/case1_divider.eprj3/schematics/P1.esch2",
+            "errors": 0,
+            "warnings": 0
+          }
+        ],
+        "latency_ms": 6588,
+        "tokens": {
+          "prompt_tokens": 448,
+          "completion_tokens": 48
+        }
+      }
+    ],
+    "error": ""
+  },
+  {
+    "provider": "openai",
+    "model": "gpt-4.1-mini",
+    "endpoint": "https://poloai.top/v1",
+    "case_name": "case2_rc_lowpass_filter",
+    "status": "FAIL",
+    "baseline_passed": false,
+    "final_passed": false,
+    "iterations": 2,
+    "engine": "ngspice",
+    "format_validate_ok": true,
+    "total_duration_ms": 29666,
+    "tokens": {
+      "prompt_tokens": 767,
+      "completion_tokens": 93
+    },
+    "applied_patches": [
+      "R1: 10k -> 270",
+      "R1: 270 -> 24k"
+    ],
+    "final_metrics": [
+      {
+        "requirement_id": "fc_target",
+        "metric": "fc_hz(V_OUT)",
+        "analysis": "ac",
+        "measured": 67.75653148704109,
+        "unit": "Hz",
+        "target": 1000.0,
+        "min_allowed": 950.0,
+        "max_allowed": 1050.0,
+        "passed": false,
+        "detail": "Below min (67.76 < 950 Hz)"
+      },
+      {
+        "requirement_id": "mc_yield",
+        "metric": "mc_yield_pct",
+        "analysis": "monte_carlo",
+        "measured": 0.0,
+        "unit": "%",
+        "target": null,
+        "min_allowed": 90.0,
+        "max_allowed": null,
+        "passed": false,
+        "detail": "Below min (0 < 90 %)"
+      }
+    ],
+    "io_trace": [
+      {
+        "iteration": 1,
+        "root_cause": "fc far below target, zero yield",
+        "patches": [
+          {
+            "designator": "R1",
+            "old_value": "10k",
+            "new_value": "270",
+            "attribute_key": "Value",
+            "reason": "reduce R1 to raise fc and meet target",
+            "source_file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_openai_7vq22v_w/case2_rc_lowpass_filter/case2_rc_lpf.eprj3/schematics/P1.esch2"
+          }
+        ],
+        "llm_raw_response": "{\"root_cause\":\"fc far below target, zero yield\",\"patches\":[{\"designator\":\"R1\",\"new_value\":\"270\",\"reason\":\"reduce R1 to raise fc and meet target\"}]}",
+        "format_validations": [
+          {
+            "ok": true,
+            "file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_openai_7vq22v_w/case2_rc_lowpass_filter/case2_rc_lpf.eprj3/schematics/P1.esch2",
+            "errors": 0,
+            "warnings": 0
+          }
+        ],
+        "latency_ms": 7183,
+        "tokens": {
+          "prompt_tokens": 384,
+          "completion_tokens": 41
+        }
+      },
+      {
+        "iteration": 2,
+        "root_cause": "R1阻值过低导致频率偏高",
+        "patches": [
+          {
+            "designator": "R1",
+            "old_value": "270",
+            "new_value": "24k",
+            "attribute_key": "Value",
+            "reason": "增大R1降低频率至目标范围并提升MC产率",
+            "source_file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_openai_7vq22v_w/case2_rc_lowpass_filter/case2_rc_lpf.eprj3/schematics/P1.esch2"
+          }
+        ],
+        "llm_raw_response": "{\"root_cause\":\"R1阻值过低导致频率偏高\",\"patches\":[{\"designator\":\"R1\",\"new_value\":\"24k\",\"reason\":\"增大R1降低频率至目标范围并提升MC产率\"}]}",
+        "format_validations": [
+          {
+            "ok": true,
+            "file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_openai_7vq22v_w/case2_rc_lowpass_filter/case2_rc_lpf.eprj3/schematics/P1.esch2",
+            "errors": 0,
+            "warnings": 0
+          }
+        ],
+        "latency_ms": 6428,
+        "tokens": {
+          "prompt_tokens": 383,
+          "completion_tokens": 52
+        }
+      }
+    ],
+    "error": ""
+  },
+  {
+    "provider": "openai",
+    "model": "gpt-4.1-mini",
+    "endpoint": "https://poloai.top/v1",
+    "case_name": "case3_led_mosfet_driver",
+    "status": "PASS",
+    "baseline_passed": false,
+    "final_passed": true,
+    "iterations": 1,
+    "engine": "ngspice",
+    "format_validate_ok": true,
+    "total_duration_ms": 16495,
+    "tokens": {
+      "prompt_tokens": 504,
+      "completion_tokens": 45
+    },
+    "applied_patches": [
+      "R1: 33 -> 270"
+    ],
+    "final_metrics": [
+      {
+        "requirement_id": "led_current",
+        "metric": "i(LED1)",
+        "analysis": "op",
+        "measured": 0.01110101111111111,
+        "unit": "A",
+        "target": 0.011,
+        "min_allowed": 0.008,
+        "max_allowed": 0.015,
+        "passed": true,
+        "detail": "OK"
+      },
+      {
+        "requirement_id": "r1_power",
+        "metric": "p(R1)",
+        "analysis": "op",
+        "measured": 0.03327276087603333,
+        "unit": "W",
+        "target": null,
+        "min_allowed": null,
+        "max_allowed": 0.07,
+        "passed": true,
+        "detail": "OK"
+      }
+    ],
+    "io_trace": [
+      {
+        "iteration": 1,
+        "root_cause": "R1功率超70%限制",
+        "patches": [
+          {
+            "designator": "R1",
+            "old_value": "33",
+            "new_value": "270",
+            "attribute_key": "Value",
+            "reason": "降低R1功率至安全范围，保持电流",
+            "source_file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_openai_c8uyjwov/case3_led_mosfet_driver/case3_led_mos.eprj3/schematics/P1.esch2"
+          }
+        ],
+        "llm_raw_response": "{\"root_cause\":\"R1功率超70%限制\",\"patches\":[{\"designator\":\"R1\",\"new_value\":\"270\",\"reason\":\"降低R1功率至安全范围，保持电流\"}]}",
+        "format_validations": [
+          {
+            "ok": true,
+            "file": "C:/Users/Administrator/AppData/Local/Temp/spiceloop_bench_openai_c8uyjwov/case3_led_mosfet_driver/case3_led_mos.eprj3/schematics/P1.esch2",
+            "errors": 0,
+            "warnings": 0
+          }
+        ],
+        "latency_ms": 6833,
+        "tokens": {
+          "prompt_tokens": 504,
+          "completion_tokens": 45
+        }
+      }
+    ],
+    "error": ""
+  },
+  {
+    "provider": "openai",
+    "model": "gpt-4.1-mini",
+    "endpoint": "https://poloai.top/v1",
+    "case_name": "case4_missing_gnd_exception",
+    "status": "STATIC_ERROR",
+    "baseline_passed": false,
+    "final_passed": false,
+    "iterations": 0,
+    "engine": "",
+    "format_validate_ok": null,
+    "total_duration_ms": 14,
+    "tokens": {
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    },
+    "applied_patches": [],
+    "final_metrics": [],
+    "io_trace": [],
+    "error": ""
+  }
+]
