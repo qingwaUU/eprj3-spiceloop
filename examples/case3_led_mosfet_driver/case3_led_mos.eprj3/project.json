@@ -1,0 +1,17 @@
+{
+  "name": "case3_led_mos",
+  "format": "eprj3",
+  "schematics": [
+    {
+      "uuid": "2000000000000003",
+      "name": "SCH1",
+      "pages": [
+        {
+          "uuid": "1000000000000003",
+          "name": "P1",
+          "file": "schematics/P1.esch2"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+name: "12V→3.3V ADC 分压电路（热降额与精度自愈）"
+description: "初始 R1=100Ω / R2=39Ω（0603, 0.1W 额定）功耗严重超标且输出偏高，需自动抬升阻值并匹配 E24 分压比。"
+derating_factor: 0.70
+sources:
+  - name: VIN
+    node_pos: V_IN
+    node_neg: GND
+    source_type: DC
+    dc_value: 12.0
+analyses:
+  op: true
+  ac: false
+  tran: false
+  monte_carlo:
+    enabled: true
+    runs: 30
+    r_tol_pct: 2.0
+    c_tol_pct: 5.0
+    seed: 42
+requirements:
+  - id: vout_accuracy
+    description: "ADC 输入分压目标 3.3V ± 3%"
+    metric: "v(V_OUT)"
+    analysis: op
+    target: 3.3
+    tolerance_pct: 3.0
+    unit: "V"
+  - id: r1_power
+    description: "R1 功耗低于 0603 降额上限 (70mW)"
+    metric: "p(R1)"
+    analysis: op
+    max_value: 0.07
+    unit: "W"
+  - id: r2_power
+    description: "R2 功耗低于 0603 降额上限 (70mW)"
+    metric: "p(R2)"
+    analysis: op
+    max_value: 0.07
+    unit: "W"
+  - id: mc_yield
+    description: "蒙特卡洛良率 >= 95%"
+    metric: "mc_yield_pct"
+    analysis: monte_carlo
+    min_value: 95.0
+    unit: "%"
+tunables:
+  - designator: R1
+    series: E24
+    min_value: 100
+    max_value: 200000
+    unit: ""
+  - designator: R2
+    series: E24
+    min_value: 100
+    max_value: 200000
+    unit: ""

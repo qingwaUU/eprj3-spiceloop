@@ -1,0 +1,17 @@
+{
+  "name": "case2_rc_lpf",
+  "format": "eprj3",
+  "schematics": [
+    {
+      "uuid": "2000000000000002",
+      "name": "SCH1",
+      "pages": [
+        {
+          "uuid": "1000000000000002",
+          "name": "P1",
+          "file": "schematics/P1.esch2"
+        }
+      ]
+    }
+  ]
+}

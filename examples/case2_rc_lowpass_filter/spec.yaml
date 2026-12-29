@@ -1,0 +1,45 @@
+name: "一阶 RC 低通滤波器截止频率调优（1kHz）"
+description: "初始 R1=10k / C1=100nF，实测 -3dB 截止频率约 159Hz，需调优至 1000Hz ± 5%。"
+derating_factor: 0.70
+sources:
+  - name: VIN
+    node_pos: V_IN
+    node_neg: GND
+    source_type: AC
+    dc_value: 0.0
+    ac_mag: 1.0
+analyses:
+  op: true
+  ac: true
+  ac_output_node: V_OUT
+  ac_input_node: V_IN
+  ac_f_start: 10.0
+  ac_f_stop: 100000.0
+  ac_points_per_dec: 25
+  tran: false
+  monte_carlo:
+    enabled: true
+    runs: 30
+    r_tol_pct: 1.0
+    c_tol_pct: 2.0
+    seed: 42
+requirements:
+  - id: fc_target
+    description: "-3dB 截止频率 1000Hz ± 5%"
+    metric: "fc_hz(V_OUT)"
+    analysis: ac
+    target: 1000.0
+    tolerance_pct: 5.0
+    unit: "Hz"
+  - id: mc_yield
+    description: "蒙特卡洛良率 >= 90%"
+    metric: "mc_yield_pct"
+    analysis: monte_carlo
+    min_value: 90.0
+    unit: "%"
+tunables:
+  - designator: R1
+    series: E24
+    min_value: 100
+    max_value: 100000
+    unit: ""

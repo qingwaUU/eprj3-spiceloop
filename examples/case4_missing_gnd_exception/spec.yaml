@@ -1,0 +1,22 @@
+name: "异常用例：缺少参考地且存在无效参数 TBD"
+description: "验证 Stage-1 静态防呆排雷的安全拦截与结构化修复建议。"
+sources:
+  - name: VIN
+    node_pos: V_IN
+    node_neg: GND
+    source_type: DC
+    dc_value: 5.0
+analyses:
+  op: true
+requirements:
+  - id: vout
+    metric: "v(V_OUT)"
+    analysis: op
+    target: 2.5
+    tolerance_pct: 5.0
+    unit: "V"
+tunables:
+  - designator: R1
+    series: E24
+    min_value: 100
+    max_value: 100000

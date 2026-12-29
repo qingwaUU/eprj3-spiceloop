@@ -1,0 +1,50 @@
+name: "5V 红光 LED + AO3400 NMOS 驱动限流自愈"
+description: "初始限流电阻 R1=33Ω（0603），瞬态导通时电流超 80mA 击穿 LED 且电阻严重过热。"
+derating_factor: 0.70
+sources:
+  - name: VCC
+    node_pos: VCC5V
+    node_neg: GND
+    source_type: DC
+    dc_value: 5.0
+  - name: PWM
+    node_pos: PWM_IN
+    node_neg: GND
+    source_type: DC
+    dc_value: 3.3
+analyses:
+  op: true
+  ac: false
+  tran: true
+  tran_step: "50u"
+  tran_stop: "2m"
+  tran_probe_nodes:
+    - LED_A
+    - Q1_D
+  monte_carlo:
+    enabled: true
+    runs: 25
+    r_tol_pct: 5.0
+    c_tol_pct: 10.0
+    seed: 42
+requirements:
+  - id: led_current
+    description: "LED 导通电流控制在 8mA ~ 15mA"
+    metric: "i(LED1)"
+    analysis: op
+    min_value: 0.008
+    max_value: 0.015
+    target: 0.011
+    unit: "A"
+  - id: r1_power
+    description: "限流电阻 R1 功耗 < 70mW (0603 降额上限)"
+    metric: "p(R1)"
+    analysis: op
+    max_value: 0.07
+    unit: "W"
+tunables:
+  - designator: R1
+    series: E24
+    min_value: 33
+    max_value: 2000
+    unit: ""
