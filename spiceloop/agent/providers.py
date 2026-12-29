@@ -90,35 +90,41 @@ def _build_prompt(
 ) -> str:
     payload = {
         "project": graph.project_name,
-        "spec": spec.name,
         "components": [
             {
-                "designator": c.designator,
-                "type": c.comp_type,
-                "value": c.value,
-                "package": c.package,
-                "rated_power_w": c.rated_power_w,
+                "des": c.designator,
+                "t": c.comp_type,
+                "val": c.value,
+                "p_max": c.rated_power_w,
                 "pins": {p.pin_number: p.net for p in c.pins},
             }
             for c in graph.components
         ],
-        "failing_metrics": [m.model_dump() for m in sim_result.metrics if not m.passed],
-        "all_metrics": [m.model_dump() for m in sim_result.metrics],
-        "power_checks": [p.model_dump() for p in sim_result.power_checks],
-        "sensitivities": [s.model_dump() for s in sensitivities[:12]],
-        "tunables": [t.model_dump() for t in spec.tunables],
+        "fail": [
+            {"id": m.requirement_id, "m": m.metric, "meas": m.measured, "min": m.min_allowed, "max": m.max_allowed, "tgt": m.target}
+            for m in sim_result.metrics
+            if not m.passed
+        ],
+        "pwr": [
+            {"des": p.designator, "w": round(p.power_w, 5), "lim": round(p.derated_limit_w, 4), "ok": p.passed}
+            for p in sim_result.power_checks
+        ],
+        "sens": [
+            {"des": s.designator, "m": s.metric, "elast": s.normalized_sensitivity}
+            for s in sensitivities[:6]
+        ],
+        "tunable": [
+            {"des": t.designator, "series": t.series, "min": t.min_value, "max": t.max_value}
+            for t in spec.tunables
+        ],
     }
     return (
-        "You are SpiceLoop, a senior analog/hardware engineer optimizing a JLCEDA Pro .eprj3 schematic.\n"
-        "Analyze the REAL ngspice simulation results and sensitivity table below.\n"
-        "Engineering rules:\n"
-        "1. Respect package derated power limits (70% of rated_power_w).\n"
-        "2. Center voltage divider / gain / cutoff frequency tightly on target so Monte Carlo yield >= 95%.\n"
-        "3. Format component values compactly without spaces, e.g. \"24k\", \"9.1k\", \"1.6k\", \"270\".\n"
-        "Respond ONLY with valid JSON matching this schema:\n"
-        '{"root_cause": "<concise Chinese diagnosis>", "patches": [{"designator": "R1", "new_value": "10k", "reason": "<reason>"}]}\n'
-        "Use standard E24 resistor values / E12 capacitor values strictly within the tunable bounds.\n"
-        f"Data:\n{json.dumps(payload, ensure_ascii=False, indent=2)}"
+        "SpiceLoop analog optimizer for JLCEDA .eprj3. Real ngspice results below.\n"
+        "Rules: 1) Respect 70% derated power limit. 2) Center target tightly for MC yield>=95%. "
+        '3) Format values compactly ("24k","9.1k","1.6k","270"). 4) Keep root_cause under 40 chars. '
+        "Reply ONLY compact JSON:\n"
+        '{"root_cause":"<zh>","patches":[{"designator":"R1","new_value":"10k","reason":"<zh>"}]}\n'
+        f"Data:{json.dumps(payload, ensure_ascii=False, separators=(',', ':'))}"
     )
 
 
@@ -481,12 +487,15 @@ def resolve_effective_vendor(provider: str, model: Optional[str] = None) -> tupl
     return vendor, chosen_model, api_key
 
 
+_NO_TEMP_PREFIXES = ("kimi-k3", "o1", "o3", "glm-5", "minimax", "deepseek-v4", "deepseek-r")
+
+
 def _call_llm_vendor(
     vendor: VendorConfig,
     model: str,
     api_key: str,
     prompt: str,
-    timeout: float = 120.0,
+    timeout: float = 90.0,
 ) -> tuple[str, dict[str, int]]:
     headers = {"Content-Type": "application/json"}
     try:
@@ -494,19 +503,28 @@ def _call_llm_vendor(
             if api_key:
                 headers["Authorization"] = f"Bearer {api_key}"
             url = f"{vendor.base_url.rstrip('/')}/chat/completions"
-            body = {
+            body: dict[str, Any] = {
                 "model": model,
-                "temperature": 0.1,
                 "messages": [
                     {"role": "system", "content": "Output strictly valid JSON only."},
                     {"role": "user", "content": prompt},
                 ],
             }
+            if not any(p in model.lower() for p in _NO_TEMP_PREFIXES):
+                body["temperature"] = 0.1
             with httpx.Client(timeout=timeout) as client:
                 resp = client.post(url, headers=headers, json=body)
+                if resp.status_code == 400 and "temperature" in body and "temperature" in resp.text.lower():
+                    body.pop("temperature", None)
+                    resp = client.post(url, headers=headers, json=body)
                 resp.raise_for_status()
                 data = resp.json()
-            text = data["choices"][0]["message"]["content"]
+            msg = data["choices"][0]["message"]
+            text = msg.get("content") or ""
+            if not text.strip() and msg.get("reasoning_content"):
+                raise RuntimeError(
+                    f"Model {model} returned empty content (reasoning only); likely hit token limit."
+                )
             usage = data.get("usage") or {}
             return text, {
                 "prompt_tokens": int(usage.get("prompt_tokens", 0)),
